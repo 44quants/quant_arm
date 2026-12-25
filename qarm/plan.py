@@ -12,7 +12,7 @@ import mujoco
 import numpy as np
 
 from . import kin, mjcf
-from .motion import Unreachable
+from .motion import Trajectory, Unreachable
 
 POOL = 24
 
@@ -44,10 +44,21 @@ class Obj:
         return self.kind in ("cylinder", "sphere", "pot")
 
 
+CLEAR = 0.004  # m kept between the links and everything else; tracking error is about 1 mm
+FINGER_CLEAR = 0.002
+
+
 class Planner:
     def __init__(self, mounts, seed=1):
         pool = [mjcf.Prop(f"obs{i}", "box", (0, 0, -3 - i), (0.01, 0.01, 0.01), fixed=True) for i in range(POOL)]
         self.m = mujoco.MjModel.from_xml_string(mjcf.build(tuple(mounts), pool, visuals=False))
+        # Links report contacts early, so a path keeps CLEAR from the arm's own shell and from
+        # obstacles. The gripper gets less, and may go right down to the table.
+        for i in range(self.m.ngeom):
+            n = self.m.body(self.m.geom_bodyid[i]).name
+            if any(n.startswith(f"{m.name}_") for m in mounts) and not n.endswith("_base"):
+                self.m.geom_margin[i] = FINGER_CLEAR if n.endswith("_tool") or "jaw" in n else CLEAR
+        self.clear = CLEAR
         self.d = mujoco.MjData(self.m)
         self.mounts = {m.name: m for m in mounts}
         self.qadr = {n: np.array([self.m.joint(f"{n}_j{i}").qposadr[0] for i in range(1, 7)]) for n in self.mounts}
@@ -83,6 +94,7 @@ class Planner:
                 self.m.geom_size[gid] = h
                 self.m.geom_rbound[gid] = float(np.linalg.norm(h))
                 self.m.geom_aabb[gid, 3:] = h
+                self.m.bvh_aabb[self.m.body_bvhadr[b]] = [0, 0, 0, *h]  # the broad phase reads this copy
                 self.m.body_pos[b] = np.asarray(o.pos) + kin.rz(o.yaw) @ c
                 self.m.body_quat[b] = (np.cos(o.yaw / 2), 0, 0, np.sin(o.yaw / 2))
                 self.names[b] = o.name
@@ -116,9 +128,10 @@ class Planner:
                 continue
             if any(grip) and (any(mine) or c.dist > -0.003):
                 continue
-            if c.dist > -1e-4 - margin:
-                continue
             nm = [self.names.get(x) or self.m.body(x).name for x in b]
+            clear = 0.0 if "world" in nm and any("jaw" in n or n.endswith("_tool") for n in nm) else min(self.clear, c.includemargin)
+            if c.dist > max(-1e-4, clear - 1e-9) - margin:
+                continue
             if all(mine) and all("jaw" in n or n.endswith("_tool") for n in nm):
                 continue
             if "world" in nm and f"{arm}_base" in nm:
@@ -160,6 +173,12 @@ class Planner:
     def connect(self, arm, q0, q1, iters=2500) -> list[np.ndarray]:
         """Collision-free waypoints from q0 to q1: straight, else RRT-Connect + shortcuts."""
         q0, q1 = np.asarray(q0, float), np.asarray(q1, float)
+        if self.clear and self.hit(arm, q0):  # already closer than the clearance (moved by hand): get out
+            self.clear = 0.0
+            try:
+                return self.connect(arm, q0, q1, iters)
+            finally:
+                self.clear = CLEAR
         h = self.hit(arm, q1)
         if h:
             raise Unreachable(f"target pose touches {h}")
@@ -199,9 +218,20 @@ class Planner:
                         break
                     if reached:
                         path = trace(A)[::-1] + trace(B)[1:]
-                        return self._shorten(arm, path[::-1] if swapped else path)
+                        return self._smooth(arm, self._shorten(arm, path[::-1] if swapped else path))
             A, B, swapped = B, A, not swapped
         raise Unreachable("no collision-free path found")
+
+    def _smooth(self, arm, path):
+        """The controller rounds corners with a spline. Check that curve, and pull it towards the
+        verified straight segments by adding points until it is clear too."""
+        for _ in range(6):
+            t = Trajectory(path)
+            u = np.linspace(0, 1, max(40, 14 * len(path)))
+            if not any(self.hit(arm, t._eval(x, 0)) for x in u):
+                return path
+            path = [p for a, b in zip(path, path[1:]) for p in (a, (a + b) / 2)] + [path[-1]]
+        raise Unreachable("no smooth collision-free path found")
 
     def _shorten(self, arm, path, tries=150):
         path = list(path)

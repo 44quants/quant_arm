@@ -44,6 +44,7 @@ class Session:
     def start(self):
         self.robot, cams = self.make(self.scene)
         self.cams = cams
+        self.robot.set_zones(self.cfg.zones)
         self.robot.on_event = lambda m: setattr(self, "doing", m)
         self.agent = Agent(self.robot, model=self.cfg.model, url=self.cfg.ollama_url, camera=self.snap, on_event=self.emit)
 

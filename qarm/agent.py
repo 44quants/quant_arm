@@ -55,6 +55,9 @@ def tools(arms: list[str], vision: bool, pump: bool) -> list[dict]:
         _tool("give", "Offer the held object to the person and release it when they pull.", A),
         _tool("weigh", "Weigh the held object, in grams.", A),
         _tool("gesture", "Express something with a movement.", {"kind": {"type": "string", "enum": ["wave", "nod", "no"]}, **A}, ["kind"]),
+        _tool("guide", "Let the person move the arm by hand (on), or hold still again (off).", {"on": {"type": "boolean"}, **A}, ["on"]),
+        _tool("teach", "Record a movement that the person shows by hand.", {"name": S, "seconds": N, **A}, ["name"]),
+        _tool("replay", "Repeat a movement learned with teach.", {"name": S}, ["name"]),
         _tool("home", "Return to the resting pose.", A),
     ]
     if pump:

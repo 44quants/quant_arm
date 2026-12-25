@@ -44,6 +44,7 @@ class Robot:
         self.plan = Planner(mounts)
         self.held: dict[str, dict] = {}
         self.speed = SPEEDS["normal"]
+        self.zones: list[Obj] = []  # keep-out boxes: no part of an arm may enter
         self.busy = threading.Lock()
         self.cancelled = threading.Event()
         self.on_event: Callable[[str], None] = lambda m: None
@@ -62,7 +63,7 @@ class Robot:
         objs = self.objects()
         joints = {n: (a.q_ref, a.state.grip) for n, a in self.arms.items()}
         held = {a: (h["name"], h["R"], h["p"]) for a, h in self.held.items()}
-        self.plan.update(joints, objs.values(), ignore, held)
+        self.plan.update(joints, [*self.zones, *objs.values()], ignore, held)
         return objs
 
     def find(self, name: str) -> Obj:
@@ -125,6 +126,25 @@ class Robot:
             return last[1] > 8 and abs(arm.grip_ref - arm.grip_cmd) < 1e-6
 
         self.runner.wait(until=still, timeout=2.0)
+
+    def set_zones(self, zones: list[dict]):
+        """Keep-out boxes in cm: {name, min=[x, y, z], max=[x, y, z]}. Planned around, and watched live."""
+        self.zones = []
+        for z in zones:
+            lo, hi = np.array(z["min"], float) / 100, np.array(z["max"], float) / 100
+            if (hi <= lo).any():
+                raise ValueError(f"zone {z.get('name')}: max must be larger than min")
+            self.zones.append(Obj(f"zone {z.get('name', len(self.zones) + 1)}", (lo + hi) / 2, hi - lo, fixed=True))
+        for n, a in self.arms.items():
+            a.zone_check = (lambda q, n=n: self._in_zone(n, q)) if self.zones else None
+
+    def _in_zone(self, arm, q):
+        p, R = self.plan.tcp(arm, q)
+        for pt in (p, p - R[:, 2] * 0.10, p - R[:, 2] * 0.16):  # finger tips, gripper, wrist
+            for z in self.zones:
+                if (np.abs(pt - z.pos) < z.size / 2 - 0.005).all():
+                    return f"entered keep-out {z.name}"
+        return None
 
     def plan_tcp(self, arm: str, q):
         return self.plan.tcp(arm, q)
@@ -296,18 +316,14 @@ class Robot:
             return fail(f"closed on nothing; {o.name} was not where I saw it. Look again")
         tp, tR = self._tcp(a)
         self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom)
-        up = self._tcp(a)[0] + [0, 0, 0.07]
-        for dz in (0.07, 0.04, 0.02):
-            try:
-                up = self._tcp(a)[0] + [0, 0, dz]
-                self._line(a, up, speed=0.45)
-                break
-            except Unreachable:
-                continue
+        self._back_off(a, [tp + [0, 0, dz] for dz in (0.07, 0.04, 0.02)], o.name, 0.45)
         if a.state.grip < 0.0012 or a.state.grip < width - 0.006:
             del self.held[a.name]
             return fail(f"{o.name} slipped out of the fingers")
-        return ok(f"{a.name} holds {o.name}", arm=a.name, width_mm=round(width * 1000, 1))
+        kg = max(self._mass(a), 0.0)  # rough: gear friction hides up to about 80 g, see weigh()
+        a.set_payload(kg if kg > 0.015 else 0.0)
+        heavy = kg > 0.6
+        return ok(f"{a.name} holds {o.name}" + (f"; it is heavy (about {kg * 1000:.0f} g), keep it close to the base" if heavy else ""), arm=a.name, width_mm=round(width * 1000, 1))
 
     def place(self, x: float | None = None, y: float | None = None, on: str | None = None, arm: str | None = None, yaw: float | None = None):
         if not self.held:
@@ -438,21 +454,33 @@ class Robot:
         out.sort(key=lambda t: -t[0])
         return [(float(p[0]), float(p[1]), support) for _, p in out]
 
+    def _back_off(self, a: Arm, goals, ignore, speed):
+        """Take the first straight move that is reachable and touches nothing, not even the arm itself."""
+        self._sync((ignore,) if ignore else ())
+        m = self.mounts[a.name]
+        B = kin.rz(math.radians(m.yaw)).T
+        for p in goals:
+            try:
+                path = line(a.q_ref, B @ (np.asarray(p) - m.pos))
+            except Unreachable:
+                continue
+            if self.plan.path_hit(a.name, path) is None:
+                self._run(a, path, speed)
+                return True
+        return False  # stay; the next planned move finds its own way out
+
     def _release(self, a: Arm):
         h = self.held.pop(a.name, None)
+        a.set_payload(0)
         w = (h["width"] if h else a.state.grip) + 0.016
         self._grip(a, min(w, g.GRIP_STROKE / 1000), 25)
         p, R = self._tcp(a)
-        for back in (0.07, 0.045, 0.025):
-            try:
-                self._line(a, p - R[:, 2] * back, speed=0.6)
-                return
-            except Unreachable:
-                continue
+        self._back_off(a, [p - R[:, 2] * b for b in (0.07, 0.045, 0.025)] + [p + [0, 0, 0.05]], h and h["name"], 0.6)
 
     def open(self, arm: str | None = None):
         a = self._choose(arm or next(iter(self.held), None))[0]
         self.held.pop(a.name, None)
+        a.set_payload(0)
         self._grip(a, g.GRIP_STROKE / 1000, 25)
         return ok(f"{a.name} gripper open")
 
@@ -535,6 +563,7 @@ class Robot:
         if not self.runner.wait(until=lambda: float(np.abs(a.ext - base).max()) > 0.35, timeout=timeout):
             return fail("nobody took it; still holding")
         n = self.held.pop(a.name)["name"]
+        a.set_payload(0)
         self._grip(a, g.GRIP_STROKE / 1000, 25)
         return ok(f"{n} handed to the person")
 
@@ -624,6 +653,8 @@ class Robot:
         tp, tR = self._tcp(b)
         Rw = self._tcp(a)[1] @ h["R"]
         old = self.held.pop(a.name)
+        b.set_payload(a.payload)
+        a.set_payload(0)
         self._grip(a, min(old["width"] + 0.02, 0.07), 25)
         self.held[b.name] = dict(name=old["name"], R=tR.T @ Rw, p=tR.T @ (obj.pos - tp), width=b.state.grip, kind=old["kind"], size=old["size"], bottom=float(max(old["size"]) / 2))
         p, R = self._tcp(a)
@@ -666,6 +697,7 @@ class Robot:
         self._both([(a, [a.q_ref, at]) for a, _, at in plan], 0.35)
         for a, _, _ in plan:
             self._grip(a, 0.0, 25)
+            a.coupled = True
         d = np.array([x / 100 - o.pos[0], y / 100 - o.pos[1], 0.0])
         try:
             for step in (np.array([0, 0, 0.08]), d, np.array([0, 0, -0.078 + z / 100])):
@@ -674,6 +706,9 @@ class Robot:
             for a, _, _ in plan:
                 self._grip(a, w + 0.014)
             return fail(f"cannot carry it there: {e}")
+        finally:
+            for a, _, _ in plan:
+                a.coupled = False
         for a, _, _ in plan:
             self._grip(a, w + 0.016)
         self._both([(a, self._rel_line(a, np.array([0, 0, 0.07]))) for a, _, _ in plan], 0.6)
@@ -717,16 +752,82 @@ class Robot:
         self._run(a, pts, 0.9)
         return ok(kind)
 
-    def weigh(self, arm: str | None = None):
-        """Estimate the held mass from joint torques."""
-        a = self.arms[arm or next(iter(self.held), next(iter(self.arms)))]
+    def _mass(self, a: Arm, seconds=0.3) -> float:
+        """Mass at the fingertips from the torque the model does not explain [kg]."""
         xs = []
-        for _ in range(40):
+        for _ in range(int(seconds / 0.01)):
             self.runner.wait(0.01)
             J = kin.jacobian(a.state.q)[2, :6]
             r = a.state.tau - a.gravity(a.state.q, 0.0)
             xs.append(float(J[1:3] @ r[1:3] / (J[1:3] @ J[1:3]) / 9.81))
-        return ok("weighed", grams=round(float(np.mean(xs)) * 1000))
+        return float(np.mean(xs))
+
+    def weigh(self, arm: str | None = None):
+        """Weigh the held object. Moving up and down cancels the friction of the gears."""
+        a = self.arms[arm or next(iter(self.held), next(iter(self.arms)))]
+        p, _ = self._tcp(a)
+        out = []
+        for dz in (0.03, 0.0, 0.03, 0.0):
+            m = self.mounts[a.name]
+            B = kin.rz(math.radians(m.yaw)).T
+            t = Trajectory(line(a.q_ref, B @ (p + [0, 0, dz] - m.pos)), 0.12)
+            a.run(t)
+            self.runner.wait(t.T * 0.3)
+            out.append(self._mass(a, t.T * 0.4))
+            self.runner.wait(until=lambda: not a.busy, timeout=5)
+            if a.fault:
+                raise ArmFault(a.fault)
+        kg = max(float(np.mean(out)), 0.0)
+        a.set_payload(kg if kg > 0.015 else 0.0)
+        return ok("weighed", grams=round(kg * 1000))
+
+    # ---- teaching by hand -----------------------------------------------------------
+    def guide(self, on: bool = True, arm: str | None = None):
+        """Hand guiding on or off: the arm floats and can be moved by hand."""
+        for a in self._choose(arm)[:1]:
+            a.float(on)
+        return ok("move me by hand" if on else "holding again")
+
+    def teach(self, name: str, seconds: float = 20.0, arm: str | None = None):
+        """Record a movement shown by hand, including the gripper."""
+        from .record import save_motion
+
+        a = self._choose(arm)[0]
+        a.float(True)
+        rows = []
+        try:
+            t0 = a.time
+            while a.time - t0 < min(seconds, 120) and not self.cancelled.is_set():
+                self.runner.wait(0.02)
+                rows.append([a.time - t0, *a.state.q, a.state.grip])
+        finally:
+            a.float(False)
+        n = save_motion(name, a.name, np.array(rows))
+        return ok(f"learned '{name}' ({n:.1f} s)")
+
+    def replay(self, name: str, speed: float = 1.0):
+        """Repeat a taught movement."""
+        from .record import load_motion
+
+        arm, M = load_motion(name)
+        a = self.arms[arm]
+        self._sync([h["name"] for h in self.held.values()])
+        for row in M[::10]:
+            hit = self.plan.hit(arm, row[1:7])
+            if hit:
+                return fail(f"the taught path now touches {hit}")
+        self._goto(a, M[0, 1:7])
+        a.gripper(M[0, 7])
+        t0, T = a.time, M[-1, 0] / max(0.1, min(speed, 1.5))
+        while a.time - t0 < T and not self.cancelled.is_set():
+            u = (a.time - t0) / T * M[-1, 0]
+            a.stream(np.array([np.interp(u, M[:, 0], M[:, k]) for k in range(1, 7)]))
+            a.gripper(float(np.interp(u, M[:, 0], M[:, 7])))
+            self.runner.wait(0.02)
+        a.hold()
+        if a.fault:
+            raise ArmFault(a.fault)
+        return ok(f"played '{name}'")
 
     def stop(self):
         self.cancelled.set()

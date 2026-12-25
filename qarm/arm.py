@@ -32,6 +32,8 @@ class Limits:
     temp_stop: float = 68.0  # the servo itself cuts out at 70 C
     volt_min: float = 10.2
     contact_nm: tuple = (3.0, 4.0, 3.2, 1.6, 1.4, 1.2)  # unexpected torque that means contact
+    collision: float = 1.0  # sensitivity during ordinary moves, 0 = off
+    sustain: float = 0.03  # s the torque must last
 
 
 class Arm:
@@ -43,7 +45,7 @@ class Arm:
         self._site = self._gm.site("m_tcp").id
         self.payload = 0.0  # kg, set by the skills after a grasp
         self.state: State = backend.read()
-        self.mode = "hold"  # hold | traj | stream | free | fault
+        self.mode = "hold"  # hold | traj | stream | float | fault
         self.fault: str | None = None
         self.q_ref = self.state.q.copy()
         self.dq_ref = np.zeros(6)
@@ -59,6 +61,11 @@ class Arm:
         self.guard: float | None = None  # contact sensitivity during guarded moves
         self.contact = False
         self.trim = np.zeros(6)
+        self.rest = np.zeros(6)  # external torque before the move started
+        self._hit = 0.0
+        self._quiet = 0.0
+        self.coupled = False  # sharing a load with another arm: they push on each other, expect it
+        self.zone_check = None  # callable(q) -> reason, set by Robot when zones are configured
         self.lock = threading.RLock()
         self.log: deque = deque(maxlen=600)
 
@@ -87,6 +94,7 @@ class Arm:
         with self.lock:
             self._need_ok()
             self.traj, self.t0, self.mode, self._prog, self.contact = traj, self.time, "traj", 0.0, False
+            self.rest, self._hit = self.ext.copy(), 0.0
 
     def stream(self, q):
         """Follow a moving joint target (call as often as you like)."""
@@ -101,12 +109,25 @@ class Arm:
             if self.mode != "fault":
                 self.mode, self.traj, self.dq_ref = "hold", None, np.zeros(6)
 
-    def free(self, on=True):
-        """Hand guiding: torque off, positions still read. Support the arm first."""
+    def set_payload(self, kg: float):
+        """Mass in the gripper: used by gravity compensation, hand guiding and contact detection."""
         with self.lock:
-            self.b.torque(not on)
-            self.mode = "free" if on else "hold"
-            self.q_ref = self.state.q.copy()
+            self.payload, self._quiet = float(np.clip(kg, 0.0, 1.5)), 0.25  # let the estimate settle
+
+    def float(self, on=True):
+        """Hand guiding. The motors carry the arm's own weight, so it stays where you leave it.
+
+        Position servos have no torque mode worth using, but a goal placed
+        gravity / stiffness ahead of the present angle makes them push with
+        exactly the gravity torque and nothing else.
+        """
+        with self.lock:
+            if on:
+                self._need_ok()
+            elif self.mode != "float":
+                return
+            self.mode, self.traj = ("float" if on else "hold"), None
+            self.q_ref, self.dq_ref, self.trim = self.state.q.copy(), np.zeros(6), np.zeros(6)
 
     def gripper(self, opening, force=20.0):
         with self.lock:
@@ -129,8 +150,8 @@ class Arm:
     def _need_ok(self):
         if self.mode == "fault":
             raise ArmFault(self.fault or "fault")
-        if self.mode == "free":
-            raise ArmFault("arm is in hand-guiding mode")
+        if self.mode == "float":
+            raise ArmFault("the arm is in hand-guiding mode; end it first")
 
     @property
     def busy(self) -> bool:
@@ -157,14 +178,16 @@ class Arm:
                 self.q_ref, self.dq_ref = q.copy(), v.copy()
             grav = self.gravity(self.q_ref)
             self._watch(s, grav, dt)
-            if self.mode == "free":
-                self.q_ref = s.q.copy()
-                return
+            if self.mode == "float":
+                self.q_ref = np.clip(s.q, kin.LO, kin.HI)
+                grav = self.gravity(self.q_ref)
             step = self.grip_speed * dt
             self.grip_ref += float(np.clip(self.grip_cmd - self.grip_ref, -step, step))
             # position servos sag under load; bias the goal by the predicted torque
             if self.mode == "hold":  # slow integral removes what the model misses
-                self.trim = np.clip(self.trim + 1.5 * dt * (self.q_ref - s.q), -0.035, 0.035)
+                e = self.q_ref - s.q
+                # deadband: integrating against static friction makes joints creep back and forth
+                self.trim = np.clip(self.trim + 1.5 * dt * np.where(np.abs(e) > 0.002, e, 0.0), -0.035, 0.035)
             cmd = self.q_ref + (grav + DAMP * self.dq_ref) / STIFF + self.trim
             self.b.write(cmd, self.grip_ref, self.grip_force)
             self.log.append((self.time, self.q_ref.copy(), s.q, s.tau))
@@ -179,6 +202,19 @@ class Arm:
                 self.contact, self.mode, self.traj = True, "hold", None
                 self.q_ref, self.dq_ref = s.q.copy(), np.zeros(6)
                 return
+        self._quiet = max(0.0, self._quiet - dt)
+        if lim.collision and self.guard is None and self.mode == "traj" and self._prog > 0.12 and not self._quiet:
+            # 12.8 Nm is the largest push seen between two arms on one object, on J2
+            # Relief is not a hit: only torque outside the range between zero and the start value counts.
+            push = self.ext - np.clip(self.ext, np.minimum(self.rest, 0), np.maximum(self.rest, 0))
+            hit = np.abs(push) > np.array(lim.contact_nm) * (4.0 if self.coupled else 1.0) / lim.collision
+            self._hit = self._hit + dt if hit.any() else 0.0
+            if self._hit > lim.sustain:
+                return self.stop(f"touched something (J{int(np.argmax(hit)) + 1})")
+        if self.zone_check and self.mode in ("traj", "stream"):
+            why = self.zone_check(s.q)
+            if why:
+                return self.stop(why)
         err = np.abs(self.q_ref - s.q)
         self._late = self._late + dt if self.mode in ("traj", "stream", "hold") and np.any(err > lim.track_err) else 0.0
         if self._late > lim.track_time:
