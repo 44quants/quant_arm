@@ -200,6 +200,9 @@ for i, ((x, y), loc) in enumerate(zip(g.J1_SHAFTS, j1_locs)):
 # =============================================================================
 
 
+HUB_SCREWS = [(25.4 * math.cos(math.radians(a)), 25.4 * math.sin(math.radians(a))) for a in (30, 90, 150, 240, 270, 300)]
+
+
 def make_hub():
     h = cyl(50 - JRN_FIT, 31.2, (0, 0, 10.2))
     h = h.union(cyl(54, 6.2, (0, 0, 41)))
@@ -207,7 +210,7 @@ def make_hub():
     h = h.union(cyl(61.0, 5.5, (0, 0, 59)))
     h = cut(h, cyl(40, 60, (0, 0, 20.2)), cyl(35, 60, (0, 0, 0)))
     h = h.cut(cq.Workplane(obj=cq.Solid.makeCone(17.5, 20, 2.5, V(0, 0, 18), V(0, 0, 1))))
-    for x, y in ring(6, 25.4, 30):
+    for x, y in HUB_SCREWS:
         h = h.cut(hole(5.6, 9, (x, y, g.HUB_TOP), (0, 0, -1)))
         screw("M4", 12, "turret", (x, y, g.HUB_TOP + 3.3), (0, 0, -1), note="turret to hub")
     for x, y in ring(4, 21.3, 45):
@@ -244,7 +247,7 @@ def make_turret():
     t = union(L, R, floor, walls)
     adds, tools = [], []
     for loc in j2_locs:
-        adds.append(put(cradle(CH_L[1] - 0.5 - Y_G0), loc))
+        adds.append(put(cradle(CH_L[1] - 0.5 - Y_G0, depth=11.0), loc))
         cradle_screws(tools, loc, "turret", S_REAR_LID - 3.0)
         tools.append(put(box(-20.5, -8, -7, 7, -60, S_REAR_LID - 3.2), loc))  # plug access window
         o = loc.toTuple()[0]
@@ -255,7 +258,7 @@ def make_turret():
     tools.append(box(-70, 70, CH_L[1] + 0.3, CH_R[0] - 0.3, Z2 - 24.6, Z2 + 60))
     tools += [bearing_seat(*CH_L, True, 0, Z2), bearing_seat(*CH_R, False, 0, Z2)]
     tools.append(cyl(36, 40, (0, 0, zf - 1)))
-    for x, y in ring(6, 25.4, 30):
+    for x, y in HUB_SCREWS:
         tools += [cyl(4.6, 20, (x, y, zf - 1)), cyl(7.8, 30, (x, y, zf + 3.3))]
     # cable exit to the shoulder cap
     tools.append(cyl(13, 20, (0, CH_L[0] - 5, Z2 - 30), (0, 1, 0)))
@@ -343,7 +346,6 @@ def make_stub(side, link):
     if side == "L":
         y0, seat, end = Y_L, -29.0, CH_L[0] - 0.9
         s = cyl(30 - JRN_FIT, 7.4 + 1.0, (0, y0, 0), (0, -1, 0))
-        s = s.union(cyl(34, 1.0, (0, y0, 0), (0, -1, 0)))
         s = s.union(cyl(33.6, 1.8, (0, -36.4, 0), (0, -1, 0)))
         d = (0, 1, 0)
         head_y = -38.2 + 3.4
@@ -422,10 +424,10 @@ def make_upper():
         screw("M3", 10, "upper", (x, 4.5, z), (0, -1, 0), note="shell")
     envelope = outer
     s = union(s, *[x.intersect(envelope) for x in adds])
-    s = s.cut(ringclear)
+    s = s.cut(ringclear).union(tube(34, 30.1, 1.3, (0, Y_L + 0.4, 0), (0, -1, 0)))  # bearing shoulder
     s = cut(s, bearing_seat(*CH_L, True, 0, U), bearing_seat(*CH_R, False, 0, U))
     # J3 swing and gear clearance
-    tools += [forearm_sweep(-28.7, 28.2), cyl(2 * 31.5, 15.9, (0, 12.4, U), (0, 1, 0))]
+    tools += [forearm_sweep(-29.05, 28.55), cyl(2 * 31.5, 15.9, (0, 12.4, U), (0, 1, 0))]
     tools += [cyl(35.6, 15.4, (loc.toTuple()[0][0], 12.7, loc.toTuple()[0][2]), (0, 1, 0)) for loc in j3_locs]
     # stub axle + bull gear inserts at the root
     tools.append(cyl(15, 100, (0, -50, 0), (0, 1, 0)))
@@ -460,8 +462,8 @@ def biggest(wp):
 
 
 uL, uR = make_upper()
-add("upper_left", "upper", biggest(uL), CF, GREEN, print_rot=(90, 0, 0), infill=0.25, note="outer face on the plate")
-add("upper_right", "upper", biggest(uR), CF, GREEN, print_rot=(-90, 0, 0), infill=0.25, note="outer face on the plate")
+add("upper_left", "upper", biggest(uL), CF, GREEN, print_rot=(90, 0, 0), infill=0.25, supports="under the raised root block (tree)", note="outer face on the plate")
+add("upper_right", "upper", biggest(uR), CF, GREEN, print_rot=(-90, 0, 0), infill=0.25, supports="under the raised root block (tree)", note="outer face on the plate")
 add("bull_47", "upper", make_bull(47, "upper", 21.5, 30), NY, GEAR, infill=0.5, walls=5, print_rot=(90, 0, 0))
 add("stub_left", "upper", make_stub("L", "upper"), CF, BLACK, infill=1.0, qty=2, print_rot=(90, 0, 0))
 add("stub_right", "upper", make_stub("R", "upper"), CF, BLACK, infill=1.0, qty=2, print_rot=(-90, 0, 0))
@@ -505,7 +507,7 @@ def make_fore():
         adds.append(cyl(9.5, 60, (x, -30, z), (0, 1, 0)))
         tools += [cyl(3.4, 60, (x, 0, z), (0, 1, 0)), cyl(6.2, 60, (x, 4.5, z), (0, 1, 0)), hole(4.1, 9, (x, 0, z), (0, -1, 0))]
         screw("M3", 10, "fore", (x, 4.5, z), (0, -1, 0), note="shell")
-    s = union(s, *[a.intersect(env) for a in adds])
+    s = union(s, *[a.intersect(env) for a in adds]).union(tube(34, 30.1, 1.3, (0, Y_L + 0.4, 0), (0, -1, 0)))
     tools.append(put(servo_pocket(0.15, S_REAR_CASE, 20), j4_loc))
     tools.append(cyl(HORN_D + 2, 12, (0, 0, S4 + S_REAR_CASE), (0, 0, -1)))
     tools.append(put(box(-S_TAIL - 0.1, 0, -S_HALF - 0.1, S_HALF + 0.1, S_REAR_LID, 0), j4_loc))
@@ -587,6 +589,8 @@ def make_yoke():
         screw("M3", 6, "yoke", (x, -18.2 - 3.8, z), (0, 1, 0), insert=False, note="horn")
     # cable notch through the base plate
     tools.append(hull_z([(-20, 5, 3), (-20, -5, 3)], zb0 - 1, zb1 + 1))
+    # screwdriver notch: turn J4 to bring it over each nose cap screw
+    tools.append(cyl(7, 10, (24, 0, zb0 - 2)))
     return cut(y, *tools)
 
 
@@ -612,6 +616,7 @@ def make_wrist():
     w = union(a, b, gus)
     tools = [box(-S_HALF - c, S_HALF + c, -16.4, 60, -S_TAIL - c, S_HEAD + c)]
     tools.append(put(servo_pocket(c, S_REAR_LID, 20), j6_loc))
+    tools.append(box(-60, 60, -20, -18.2, -9.8, 12.4))  # lets the box slide between the yoke bosses
     # J5 rear horn, plugs
     tools.append(cyl(HORN_D + 1.6, 20, (0, -10, 0), (0, -1, 0)))
     tools.append(box(-9.4, 9.4, -30, -10, -21, -7.5))
@@ -621,7 +626,7 @@ def make_wrist():
     tools.append(box(-30, -15.8, -9.0, 9.0, Z6 - 9.0, Z6 - 1.5))
     for x, y in S_REAR_HOLES:
         z_head = Z6 - 3.0
-        tools += [cyl(2.3, 20, (x, y, Z6 - 12)), cyl(4.4, 30, (x, y, z_head), (0, 0, -1))]
+        tools += [cyl(2.3, 20, (x, y, Z6 - 12)), cyl(4.4, 90, (x, y, z_head), (0, 0, -1))]
         screw("M2", 8, "wrist", (x, y, z_head), (0, 0, 1), insert=False, note="servo")
         p = (j5_loc * cq.Location(V(x, y, 0))).toTuple()[0]
         tools += [cyl(2.3, 20, (p[0], -25, p[2]), (0, 1, 0)), cyl(4.4, 5, (p[0], -17.7, p[2]), (0, -1, 0))]

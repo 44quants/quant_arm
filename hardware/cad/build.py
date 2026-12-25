@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import shutil
@@ -78,6 +79,37 @@ def rot(deg):
     return r.euler_matrix(*[math.radians(d) for d in deg], axes="sxyz")
 
 
+def pack(links, path):
+    """Compact per-part geometry for the browser, the renders and the assembly checker."""
+    items, blob = [], bytearray()
+    for link, rows in links.items():
+        n = Counter()
+        for name, col, m, mass in rows:
+            v = np.asarray(m.vertices) + LINK_ORIGIN[link]
+            f = np.asarray(m.faces)
+            lo, hi = v.min(0), v.max(0)
+            q = np.round((v - lo) / np.maximum(hi - lo, 1e-6) * 65535).astype("<u2")
+            key = f"{link}/{name}#{n[name]}" if sum(r[0] == name for r in rows) > 1 else f"{link}/{name}"
+            n[name] += 1
+            it = dict(key=key, link=link, colour=col, lo=lo.round(4).tolist(), hi=hi.round(4).tolist(), nv=len(v), nf=len(f), at=len(blob), g=round(mass * 1000, 1))
+            blob += q.tobytes()
+            ft = "<u2" if len(v) < 65536 else "<u4"
+            it["wide"] = ft == "<u4"
+            blob += f.astype(ft).tobytes()
+            blob += b"\0" * (-len(blob) % 4)
+            if name.startswith("screw_"):
+                sc = SCREWS[int(name[6:])]
+                d = np.array(sc.dir, float)
+                it.update(kind=sc.kind, length=sc.length, note=sc.note, dir=(d / np.linalg.norm(d)).round(5).tolist(),
+                          pos=[round(sc.pos[i] + LINK_ORIGIN[link][i], 4) for i in range(3)])
+            items.append(it)
+    head = json.dumps(dict(items=items, origin=LINK_ORIGIN, pin_parent=PIN_PARENT), separators=(",", ":")).encode()
+    head += b" " * (-len(head) % 4)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(len(head).to_bytes(4, "little") + head + bytes(blob), 9))
+    print(f"pack: {len(items)} parts, {path.stat().st_size / 1e6:.1f} MB")
+
+
 def main():
     stl, step = ROOT / "hardware/stl", ROOT / "hardware/step"
     assets = ROOT / "qarm/assets"
@@ -123,6 +155,7 @@ def main():
         d = float(s.kind[1:]) / 10
         mass = (math.pi * d * d / 4 * s.length / 10 + math.pi * (d * 0.9) ** 2 * d) * 7.85 / 1000
         links[s.link].append((f"screw_{i}", "screw", mesh(screw_solid(s), 0.1, 0.5), mass))
+    pack(links, assets / "arm.pack")
     asm.export(str(step / "quantarm_assembly.step"))
 
     # wiring harness: 3-wire looms, spread over the links they run through
