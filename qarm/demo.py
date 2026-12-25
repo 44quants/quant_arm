@@ -1,0 +1,117 @@
+"""Builds docs/demo.html: the 3D viewer, the build guide and recorded physics clips in one file.
+
+    python -m qarm.demo        (opens from disk, needs no server and no network)
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+from pathlib import Path
+
+import numpy as np
+
+from . import mjcf, scenes
+from .robot import sim_robot
+
+HERE = Path(__file__).parent
+FPS = 25
+
+P = lambda n, **k: ("pick", dict(name=n, **k))  # noqa: E731
+D = lambda **k: ("place", k)  # noqa: E731
+CLIPS = [
+    ("Tidy the desk", "workshop", [("Someone asks: put the red cube and the tomato in the tray, gently", P("red_cube")), ("Down until it touches, then let go", D(on="tray")),
+                                  ("The tomato gets 6 N instead of 22 N", P("tomato", force=6.0)), ("", D(on="tray")), ("Done", ("home", {}))]),
+    ("Handle a circuit board", "workshop", [("Gripped where the board overhangs its stand", P("sensor_board")), ("The person can take it: it lets go when they pull", ("give_demo", {})), ("", D(on="pcb_stand")), ("", ("home", {}))]),
+    ("Water the plants", "plants", [("Soil sensors say that the driest plant comes first", ("water", dict(name="mint", ml=40))), ("", ("water", dict(name="chili", ml=30))), ("", ("home", {}))]),
+    ("Build a tower", "cubes", [("Green stays, red goes on top", P("red_cube")), ("", D(on="green_cube")), ("Blue on red", P("blue_cube")), ("", D(on="red_cube")), ("", ("home", {}))]),
+    ("Two arms, one beam", "duo", [("Both arms grip, lift and move in step", ("carry_together", dict(name="beam", x=27, y=0))), ("Now a handover: left picks up the marker", P("marker", arm="left")),
+                                   ("The right arm takes it in mid-air", ("handover", dict(to="right"))), ("", D(on="right_tray")), ("", ("home", {}))]),
+    ("Bump into it", "bump", [("A post is in the way that the camera did not see", ("move", dict(x=24, y=16, z=12))), ("The arm feels the contact and stops", ("move", dict(x=24, y=-16, z=12))), ("", ("wait", {}))]),
+    ("Push it around", "push", [("Hand guiding: the motors carry only the arm's own weight", ("push", {})), ("It stays where you leave it", ("wait", {}))]),
+]
+
+
+def record(title, scene, steps):
+    if scene in scenes.SCENES:
+        mounts, props = scenes.SCENES[scene]()
+    else:
+        mounts, props = (mjcf.Mount("a1"),), [mjcf.Prop("post", "box", (0.28, 0, 0.15), (0.015, 0.015, 0.15), "0.95 0.45 0.1 1", fixed=True, mass=1)] if scene == "bump" else []
+    r = sim_robot(mounts, props, visuals=False)
+    if scene == "bump":
+        r.perceive = lambda: []
+    w, tick, caps = r.world, [0], []
+    tr = {**{n: [] for n in r.arms}, **{f"prop:{p.name}": [] for p in props}}
+
+    def hook():
+        tick[0] += 1
+        if tick[0] % (100 // FPS):
+            return
+        for n in r.arms:
+            b = w.backends[n]
+            tr[n].append([*np.round(w.data.qpos[b.qadr] * 1e4).astype(int).tolist(), round(float(w.data.qpos[b.jadr].sum()) * 1e5)])
+        for p in props:
+            b = w.data.body(p.name)
+            tr[f"prop:{p.name}"].append(np.round(np.concatenate([b.xpos, b.xquat]) * 1e4).astype(int).tolist())
+
+    r.runner.hooks.append(hook)
+    r.runner.wait(0.6)
+    body = w.model.body("a1_tool").id if "a1" in r.arms else None
+    for text, (skill, kw) in steps:
+        if text:
+            caps.append([round(tick[0] / 100, 2), text])
+        if skill == "wait":
+            r.runner.wait(1.5)
+        elif skill == "give_demo":
+            r.do("move", x=24, y=10, z=22)
+            r.runner.wait(1.0)
+        elif skill == "push":
+            a = r.arms["a1"]
+            a.float(True)
+            for f in ((0, 9, 3), (0, 0, 0), (-3, -10, 5), (0, 0, 0), (6, 4, -8), (0, 0, 0)):
+                w.data.xfrc_applied[body, :3] = f
+                r.runner.wait(0.9)
+            a.float(False)
+        else:
+            x = r.do(skill, **kw)
+            if not x["ok"] and scene != "bump":
+                raise RuntimeError(f"{title}: {x['msg']}")
+            r.runner.wait(0.25)
+    n = len(next(iter(tr.values())))
+    for k, v in tr.items():  # things that never move need one frame only
+        if k.startswith("prop:") and np.ptp(np.array(v), axis=0).max() < 3:
+            tr[k] = v[:1]
+    return dict(title=title, fps=FPS, n=n, captions=caps, tracks=tr, arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in mounts],
+                props=[dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in props])
+
+
+def build(out=Path("docs/demo.html")):
+    clips = [record(*c) for c in CLIPS]
+    for c in clips:
+        print(f"{c['title']}: {c['n'] / FPS:.0f} s")
+    data = dict(pack=base64.b64encode((HERE / "assets/arm.pack").read_bytes()).decode(), steps=json.loads((HERE / "assets/steps.json").read_text()), clips=clips)
+    js = lambda s: "data:text/javascript;base64," + base64.b64encode(s.encode()).decode()  # noqa: E731
+    v = HERE / "web/vendor"
+    mods = {"three-core": (v / "three.core.js").read_text(), "three": (v / "three.module.js").read_text().replace('"./three.core.js"', '"three-core"')}
+    app = (HERE / "web/app.js").read_text()
+    for m in ("OrbitControls", "TransformControls", "RoomEnvironment"):
+        mods[m] = (v / f"{m}.js").read_text()
+        app = app.replace(f'"./vendor/{m}.js"', f'"{m}"')
+    html = (HERE / "web/index.html").read_text()
+    html = html.replace('<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>', '<script type="importmap">' + json.dumps(dict(imports={k: js(s) for k, s in mods.items()})) + "</script>")
+    html = html.replace('<link rel="stylesheet" href="style.css">', "<style>" + (HERE / "web/style.css").read_text() + "</style>")
+    html = html.replace('<script type="module" src="app.js"></script>',
+                        "<script>globalThis.QARM_DEMO=" + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + "</script>\n<script type=\"module\">" + app.replace("</script", "<\\/script") + "</script>")
+    assert "src=\"app.js\"" not in html and 'href="style.css"' not in html
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    print(f"{out}: {out.stat().st_size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--clips" in sys.argv:  # raw tracks for hardware/cad/render.py
+        Path(sys.argv[-1]).write_text(json.dumps([record(*c) for c in CLIPS]))
+    else:
+        build()

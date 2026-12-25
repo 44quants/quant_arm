@@ -248,12 +248,14 @@ function applyState(m) {
   for (const k in m.props) if (props[k]) setPose(props[k], m.props[k]);
   const a = m.arms[cur]; if (!a) return;
   if (!busy && a.mode === "hold") target = null;
+  const G = $("#guide"), on = a.mode === "float"; if (G.getAttribute("aria-pressed") !== String(on)) { G.setAttribute("aria-pressed", on); G.textContent = on ? "Hold still" : "Move by hand"; }
   if (tab === "move") tele({ Load: a.load.map((x) => Math.round(x * 100)).join(" ") + " %", Hottest: a.temp.toFixed(0) + " °C", Supply: a.volt.toFixed(1) + " V", "Tip x y z": a.tcp.map((x) => (x * 100).toFixed(1)).join("  ") + " cm", "Loop jitter": m.jitter.toFixed(1) + " ms", ...(a.held ? { Holding: a.held } : {}) });
 }
 function tele(o) { $("#tele").replaceChildren(...Object.entries(o).flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)])); }
 const log = (n) => { const L = $("#log"), at = L.scrollHeight - L.scrollTop - L.clientHeight < 60; L.append(n); if (at) L.scrollTop = L.scrollHeight; return n; };
 function event(m) {
   if (m.type === "token") { bot ||= log(el("div", "bot")); bot.textContent += m.text; $("#log").scrollTop = 1e9; }
+  else if (m.type === "check") { bot?.remove(); bot = null; log(el("div", "act ok", "checking the result")); }
   else if (m.type === "call") { bot = null; const a = Object.entries(m.args || {}).map(([k, v]) => `${k}=${v}`).join(" "); event.last = log(el("div", "act", `${m.name} ${a}`)); }
   else if (m.type === "result") { if (event.last) { event.last.classList.add(m.ok ? "ok" : "no"); if (!m.ok) event.last.textContent += ": " + m.msg; } }
   else if (m.type === "done") { if (!bot && m.text) log(el("div", "bot", m.text)); bot = null; }
@@ -272,9 +274,9 @@ function playClip(c, btn) {
 function tickClip(dt) {
   clipT = (clipT + dt) % (c_len(clip) + 1.5);
   const f = Math.min(clipT * clip.fps, clip.n - 1), i = Math.floor(f), j = Math.min(i + 1, clip.n - 1), u = f - i;
-  const lerp = (A, k) => A[i][k] + (A[j][k] - A[i][k]) * u;
+  const lerp = (A, k) => (A.length < 2 ? A[0][k] : A[i][k] + (A[j][k] - A[i][k]) * u);
   for (const a of clip.arms) { const A = clip.tracks[a.name]; arms[a.name].set([0, 1, 2, 3, 4, 5].map((k) => lerp(A, k) / 1e4), lerp(A, 6) / 1e5); }
-  for (const p of clip.props) { const A = clip.tracks["prop:" + p.name]; if (A) setPose(props[p.name], [0, 1, 2, 3, 4, 5, 6].map((k) => (k < 3 ? lerp(A, k) / 1e4 : A[i][k] / 1e4))); }
+  for (const p of clip.props) { const A = clip.tracks["prop:" + p.name]; if (A) setPose(props[p.name], [0, 1, 2, 3, 4, 5, 6].map((k) => (k < 3 ? lerp(A, k) : A[A.length < 2 ? 0 : i][k]) / 1e4)); }
   const cap = clip.captions.filter((c) => c[0] <= clipT).pop(); $("#caption").textContent = cap ? cap[1] : "";
 }
 const c_len = (c) => c.n / c.fps;
@@ -379,6 +381,11 @@ $("#explode").oninput = (e) => { e.target.nextElementSibling.value = e.target.va
 $("#drag").onchange = (e) => { giz.visible = gizmo.enabled = e.target.checked; };
 $("#speed").onchange = (e) => send({ cmd: "speed", v: e.target.value / 100 });
 $$("[data-skill]").forEach((b) => (b.onclick = () => (DEMO ? (stopClip(), arms[cur].set(HOME, 0)) : send({ cmd: "skill", name: b.dataset.skill, args: JSON.parse(b.dataset.args || "{}") }))));
+let guiding = false;
+const skill = (name, args) => send({ cmd: "skill", name, args });
+$("#guide").onclick = () => { guiding = arms[cur] && latest?.arms[cur]?.mode !== "float"; skill("guide", { on: guiding, ...(Object.keys(arms).length > 1 ? { arm: cur } : {}) }); };
+$("#teach").onclick = () => { const n = $("#tname").value.trim(); if (!n) return $("#tname").focus(); skill("teach", { name: n, seconds: 10 }); };
+$("#replaym").onclick = () => { const n = $("#tname").value.trim(); if (!n) return $("#tname").focus(); skill("replay", { name: n }); };
 $("#reset").onclick = () => send({ cmd: "reset" }); $("#scan").onclick = () => send({ cmd: "look" });
 $("#stop").onclick = () => { auto = false; if (DEMO) stopClip(); else send({ cmd: "stop" }); };
 addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.code === "Space" && !e.target.closest("input,button"))) { e.preventDefault(); $("#stop").click(); } });

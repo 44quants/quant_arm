@@ -40,6 +40,7 @@
     <label class="slide live"><span>Speed</span><input type="range" id="speed" min="10" max="100" step="5" value="75"><output></output></label>
     <div class="row"><label class="check"><input type="checkbox" id="drag"> Drag the gripper in 3D</label></div>
     <div class="row"><button data-skill="home">Home</button><button data-skill="gesture" data-args='{"kind":"wave"}' class="live">Wave</button><button id="reset" class="live">Clear fault</button></div>
+    <div class="row live"><button id="guide" aria-pressed="false">Move by hand</button><input id="tname" placeholder="movement name" aria-label="Movement name"><button id="teach">Teach 10 s</button><button id="replaym">Replay</button></div>
     <div class="row live" id="scenes"></div>
     <dl id="tele" class="tele"></dl>
     <figure id="cam" class="live" hidden><img alt="Wrist camera"><figcaption>Wrist camera</figcaption></figure>

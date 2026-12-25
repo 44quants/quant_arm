@@ -149,7 +149,7 @@ class Agent:
             self.robot.do("look", scan=True)
         self._trim()
         self.messages.append({"role": "user", "content": f"{request}\n\n[{self.scene()}]"})
-        steps, llm_s, nudged = [], 0.0, False
+        steps, llm_s, nudged, checked = [], 0.0, False, False
         for _ in range(self.max_steps):
             msg, st = self._chat()
             llm_s += st.get("total_s", 0)
@@ -160,6 +160,11 @@ class Agent:
                 if not msg["content"].strip() and not nudged:
                     nudged = True
                     self.messages.append({"role": "user", "content": "Finish the request or say in one sentence what happened."})
+                    continue
+                if not checked and sum(s["ok"] is not False and s["name"] in ("pick", "place", "handover", "carry_together") for s in steps) >= 3:
+                    checked = True  # look at the result before claiming success
+                    self.emit(dict(type="check"))
+                    self.messages.append({"role": "user", "content": f"[{self.scene()}]\nCompare this with the request: \"{request}\". If something is not as asked, correct it now. If all is right, or cannot be done, give your short final answer."})
                     continue
                 self.emit(dict(type="final", text=msg["content"]))
                 return dict(text=msg["content"].strip(), steps=steps, llm_s=round(llm_s, 2))
