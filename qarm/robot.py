@@ -49,6 +49,9 @@ class Robot:
         self.cancelled = threading.Event()
         self.on_event: Callable[[str], None] = lambda m: None
         self.pump: Callable[[str, float], None] | None = None
+        self.soil: Callable[[], dict] | None = None  # plant word -> moisture in percent
+        self.eyes: dict = {}  # arm -> wrist camera
+        self.faces = None  # qarm.faces.Faces, loaded on first use
         self.memory = None  # qarm.vision.WorldModel when the arm sees with its camera
 
     # ---- scene -----------------------------------------------------------------
@@ -168,7 +171,7 @@ class Robot:
         return None
 
     # ---- grasp planning -------------------------------------------------------------
-    def _grasps(self, o: Obj, arm: Arm):
+    def _grasps(self, o: Obj, arm: Arm, crowded=False):
         """Candidate TCP poses (p, R, opening), best first."""
         base = np.asarray(self.mounts[arm.name].pos)
         az = math.atan2(o.pos[1] - base[1], o.pos[0] - base[0])
@@ -176,7 +179,7 @@ class Robot:
         out = []
         if o.round:
             w = float(max(s[0], s[1]))
-            closings = [(az + math.pi / 2 + d, w) for d in (0, 0.5, -0.5, 1.0, -1.0, math.pi / 2)]
+            closings = [(az + math.pi / 2 + d, w) for d in ((0, 0.25, -0.25, 0.75, -0.75, 1.25, -1.25) if crowded else (0, 0.5, -0.5, 1.0, -1.0, math.pi / 2))]
         else:
             closings = [(o.yaw, float(s[0])), (o.yaw + math.pi / 2, float(s[1]))]
             closings.sort(key=lambda c: c[1])
@@ -186,6 +189,8 @@ class Robot:
         if s[2] < 0.004 and o.bottom < 0.004:
             raise SkillError(f"{o.name} lies flat and is only {s[2] * 1000:.0f} mm thick, fingers cannot get under it. Ask the person to put it on a stand or edge")
         z_mid = o.pos[2] if s[2] < 0.045 else o.top - 0.022
+        if crowded and s[2] > 0.028:
+            z_mid = o.top - 0.011  # just the tip of the fingers: keeps the gripper body above the neighbours
         z_top = max(z_mid, o.bottom + TIP + 0.002)
         side_only = o.kind == "pot"
         pitches = (100, 108, 92, 116) if side_only else (180, 165, 150, 135, 120, 105, 95)
@@ -244,6 +249,11 @@ class Robot:
         if scan and self.memory:
             self.memory.refresh()
         objs = self.objects()
+        if self.soil:
+            for k, pct in self.soil().items():
+                for o in objs.values():
+                    if k.lower() in f"{o.name} {o.label or ''}".lower():
+                        o.info["soil_moisture_pct"] = pct
         rows = []
         for o in objs.values():
             r = dict(name=o.name, what=o.label or o.kind, x=round(float(o.pos[0]) * 100, 1), y=round(float(o.pos[1]) * 100, 1),
@@ -288,9 +298,10 @@ class Robot:
                 why = f"{a.name} is holding {self.held[a.name]['name']}; place it first"
                 continue
             self._sync((o.name,))
-            for p, R, opening in self._grasps(o, a):
+            # second pass for crowded spots: fingers open less, shorter approach
+            for p, R, opening, back in [(*x, 0.07) for x in self._grasps(o, a)] + [(*x[:2], x[2] - 0.006, 0.045) for x in self._grasps(o, a, True)]:
                 self.plan.d.qpos[self.plan.jadr[a.name]] = opening / 2
-                pre, at, why = self._solve(a, p, R, 0.07, ())
+                pre, at, why = self._solve(a, p, R, back, ())
                 if at is None:
                     continue
                 try:
@@ -318,7 +329,7 @@ class Robot:
         self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom)
         self._back_off(a, [tp + [0, 0, dz] for dz in (0.07, 0.04, 0.02)], o.name, 0.45)
         if a.state.grip < 0.0012 or a.state.grip < width - 0.006:
-            del self.held[a.name]
+            self._forget_held(a, dropped=True)
             return fail(f"{o.name} slipped out of the fingers")
         kg = max(self._mass(a), 0.0)  # rough: gear friction hides up to about 80 g, see weigh()
         a.set_payload(kg if kg > 0.015 else 0.0)
@@ -393,7 +404,7 @@ class Robot:
                         self.on_event(f"{arm}: placing {h['name']} {where}")
                         self._run(a, path)
                         if a.state.grip < h["width"] - 0.006:
-                            del self.held[arm]
+                            self._forget_held(a, dropped=True)
                             return fail(f"{h['name']} was lost on the way")
                         self._line(a, p1 - [0, 0, 0.004], speed=0.3, guard=1.0)  # stops on contact
                         self._release(a)
@@ -454,6 +465,14 @@ class Robot:
         out.sort(key=lambda t: -t[0])
         return [(float(p[0]), float(p[1]), support) for _, p in out]
 
+    def _forget_held(self, a: Arm, dropped=False):
+        """The gripper no longer holds anything. Keeps the camera-based memory of the table right."""
+        h = self.held.get(a.name)
+        if h and self.memory:
+            self.memory.let_go(h["name"], dropped)
+        a.set_payload(0)
+        return self.held.pop(a.name, None)
+
     def _back_off(self, a: Arm, goals, ignore, speed):
         """Take the first straight move that is reachable and touches nothing, not even the arm itself."""
         self._sync((ignore,) if ignore else ())
@@ -470,8 +489,7 @@ class Robot:
         return False  # stay; the next planned move finds its own way out
 
     def _release(self, a: Arm):
-        h = self.held.pop(a.name, None)
-        a.set_payload(0)
+        h = self._forget_held(a)
         w = (h["width"] if h else a.state.grip) + 0.016
         self._grip(a, min(w, g.GRIP_STROKE / 1000), 25)
         p, R = self._tcp(a)
@@ -479,8 +497,7 @@ class Robot:
 
     def open(self, arm: str | None = None):
         a = self._choose(arm or next(iter(self.held), None))[0]
-        self.held.pop(a.name, None)
-        a.set_payload(0)
+        self._forget_held(a, dropped=True)
         self._grip(a, g.GRIP_STROKE / 1000, 25)
         return ok(f"{a.name} gripper open")
 
@@ -562,8 +579,7 @@ class Robot:
         base = a.ext.copy()
         if not self.runner.wait(until=lambda: float(np.abs(a.ext - base).max()) > 0.35, timeout=timeout):
             return fail("nobody took it; still holding")
-        n = self.held.pop(a.name)["name"]
-        a.set_payload(0)
+        n = self._forget_held(a, dropped=True)["name"]
         self._grip(a, g.GRIP_STROKE / 1000, 25)
         return ok(f"{n} handed to the person")
 
@@ -712,6 +728,8 @@ class Robot:
         for a, _, _ in plan:
             self._grip(a, w + 0.016)
         self._both([(a, self._rel_line(a, np.array([0, 0, 0.07]))) for a, _, _ in plan], 0.6)
+        if self.memory:
+            o.pos = np.array([x / 100, y / 100, z / 100 + o.size[2] / 2])
         return ok(f"both arms carried {o.name} to ({x:.0f}, {y:.0f})")
 
     def _rel_line(self, a: Arm, d):
@@ -732,6 +750,30 @@ class Robot:
             if a.fault:
                 raise ArmFault(a.fault)
             self._settle(a)
+
+    def who(self, arm: str | None = None):
+        """Look up and around for people. Names only those who were enrolled."""
+        a = next((x for x in self._choose(arm) if x.name in self.eyes), None)
+        if a is None:
+            return fail("no camera")
+        if a.name in self.held:
+            return fail("put the held object down first")
+        if self.faces is None:
+            from .faces import Faces
+
+            self.faces = Faces()
+        seen, back = {}, a.q_ref.copy()
+        for turn in (0, 40, -40):
+            q = np.radians([turn, -25, 80, 0, -22, 0])  # camera about 45 cm up, looking 15 degrees above level
+            self._goto(a, q)
+            self.runner.wait(0.25)
+            for box, name, score, _ in self.faces.find(self.eyes[a.name].shoot()):
+                seen.setdefault(name or "someone I do not know", turn)
+            if any(k in self.faces.people for k in seen):
+                break
+        else:
+            self._goto(a, back)
+        return ok(("I see " + ", ".join(seen)) if seen else "I see nobody", people=list(seen))
 
     def gesture(self, kind: str = "wave", arm: str | None = None):
         a = self._choose(arm)[0]

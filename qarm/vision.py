@@ -461,6 +461,21 @@ class WorldModel:
                 o.size, o.yaw = np.array([s[i], s[j], s[up]]), math.atan2(W[1, i], W[0, i])
         return list(self.objs.values())
 
+    def let_go(self, name: str, dropped=False):
+        """The gripper opens now: remember where the object is, resting on what is under it."""
+        self()
+        o = self.objs.get(name)
+        if o is None:
+            return
+        o.held_by = None
+        if dropped:  # it fell or was taken; nobody knows where it is until the next scan
+            del self.objs[name]
+            self.scanned = False
+            return
+        under = [b.bottom + 0.004 if b.kind == "tray" else b.top for b in self.objs.values() if b is not o and not b.held_by
+                 and abs(o.pos[0] - b.pos[0]) < b.size[0] / 2 and abs(o.pos[1] - b.pos[1]) < b.size[1] / 2 and b.top < o.pos[2] + 0.01]
+        o.pos = np.array([o.pos[0], o.pos[1], max(under, default=0.0) + o.size[2] / 2])
+
     def refresh(self, arm: str | None = None):
         """Scan again with every free arm; what is held stays known."""
         r = self.s.r

@@ -21,7 +21,8 @@ class Config:
     allowed_hosts: list[str] = field(default_factory=list)  # extra Host names when served on the LAN
     cameras: dict = field(default_factory=dict)  # arm name -> V4L2 device
     zones: list = field(default_factory=list)  # keep-out boxes in cm: [[zones]] name, min, max
-    pump_port: str = ""  # serial port of an ESP32 running firmware/pump
+    pump_port: str = ""  # serial port of an ESP32 running firmware/plants
+    plants: dict = field(default_factory=dict)  # word in the object's name -> soil sensor 0..3
 
     @classmethod
     def load(cls) -> "Config":

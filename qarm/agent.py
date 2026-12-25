@@ -41,7 +41,7 @@ def _tool(name, desc, props=None, req=()):
         "type": "object", "properties": props or {}, "required": list(req)}}}
 
 
-def tools(arms: list[str], vision: bool, pump: bool) -> list[dict]:
+def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False) -> list[dict]:
     two = len(arms) > 1
     A = {"arm": {"type": "string", "enum": arms, "description": "which arm; leave out to let the robot choose"}} if two else {}
     S, N = {"type": "string"}, {"type": "number"}
@@ -64,6 +64,8 @@ def tools(arms: list[str], vision: bool, pump: bool) -> list[dict]:
         t.append(_tool("water", "Water a potted plant.", {"name": S, "ml": {**N, "description": "5 to 200, usually 30 to 60"}}, ["name", "ml"]))
     if vision:
         t.append(_tool("inspect", "Look closely at an object with the wrist camera; you receive the picture.", {"name": S}, ["name"]))
+    if eyes:
+        t.append(_tool("who", "Look around for people and recognise those you were introduced to."))
     if two:
         t.append(_tool("handover", "Pass the held object from one arm to the other in the air.", {"to": {"type": "string", "enum": arms}}, ["to"]))
         t.append(_tool("carry_together", "Both arms lift one long object and set it down centred at x, y.", {"name": S, "x": N, "y": N}, ["name", "x", "y"]))
@@ -92,7 +94,7 @@ class Agent:
         arms = ("One arm, base at x=0, y=0. " if len(m) == 1 else f"{len(m)} arms: " + "; ".join(
             f"{n} has its base at x={v.pos[0] * 100:.0f}, y={v.pos[1] * 100:.0f}" for n, v in m.items()) + ". ") + "Each arm reaches about 13 to 42 cm from its base."
         self.messages = [{"role": "system", "content": SYSTEM.format(arms=arms)}]
-        self.tools = tools(list(m), self.vision, self.robot.pump is not None)
+        self.tools = tools(list(m), self.vision, self.robot.pump is not None, bool(self.robot.eyes))
 
     def scene(self) -> str:
         s = self.robot.look()

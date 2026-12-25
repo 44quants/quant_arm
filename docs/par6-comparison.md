@@ -33,7 +33,7 @@ drawing or code was copied.
 | freedrive with gravity compensation | `guide`: the arm floats and can be moved by hand |
 | safety zones around the robot | `[[zones]]` keep-out boxes in the config, planned around *and* watched live |
 | records demonstrations with every frame and joint sample on one clock | `teach` / `replay`, and episode recording in `record.py` |
-| known issue KI-9: a loaded joint creeps back and forth, as the drive fights static friction | our integral trim now has a deadband, so it cannot do this |
+| known issue KI-9: a loaded joint creeps back and forth, as the drive fights static friction | our integral trim now has a deadband against it (seen in simulation only) |
 | documents that a pressed E-stop does not free a trapped person, and that a limp arm falls | stated in our safety page, for our wiring |
 
 ## What the comparison found in our own design

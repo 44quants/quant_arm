@@ -44,6 +44,7 @@ class Session:
     def start(self):
         self.robot, cams = self.make(self.scene)
         self.cams = cams
+        self.robot.eyes = cams
         self.robot.set_zones(self.cfg.zones)
         self.robot.on_event = lambda m: setattr(self, "doing", m)
         self.agent = Agent(self.robot, model=self.cfg.model, url=self.cfg.ollama_url, camera=self.snap, on_event=self.emit)
@@ -335,7 +336,9 @@ def make_real(names: list[str], cfg: Config):
         if cfg.pump_port:
             from .pump import SerialPump
 
-            r.pump = SerialPump(cfg.pump_port)
+            r.pump = p = SerialPump(cfg.pump_port)
+            if cfg.plants:
+                r.soil = lambda: (lambda m: {k: m[ch] for k, ch in cfg.plants.items()})(p.moisture())
         r.runner.start()
         return r, cams
 

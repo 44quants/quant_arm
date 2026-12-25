@@ -1,0 +1,57 @@
+{
+ "finger": {
+  "elements": 11886,
+  "peak_mpa": 11.5,
+  "max_element_mpa": 14.4,
+  "moved_mm": 1.38,
+  "safety": 2.2,
+  "load": "25 N grip force at the finger tip"
+ },
+ "wrist yoke": {
+  "elements": 18698,
+  "peak_mpa": 12.2,
+  "max_element_mpa": 16.9,
+  "moved_mm": 2.61,
+  "safety": 2.1,
+  "load": "wrist motor at stall and 25 N across"
+ },
+ "turret": {
+  "elements": 28104,
+  "peak_mpa": 6.4,
+  "max_element_mpa": 7.4,
+  "moved_mm": 0.74,
+  "safety": 3.9,
+  "load": "both shoulder motors at stall, plus twice the weight of the arm and 1 kg"
+ },
+ "upper arm": {
+  "elements": 41608,
+  "peak_mpa": 6.1,
+  "max_element_mpa": 9.5,
+  "moved_mm": 2.11,
+  "safety": 4.1,
+  "load": "both elbow motors at stall, 40 N across, 10 N sideways, 2 Nm twist"
+ },
+ "gears": {
+  "J1 pinion": {
+   "tooth_force_n": 115,
+   "root_mpa": 14.8,
+   "safety": 4.1
+  },
+  "J2 / J3 pinion": {
+   "tooth_force_n": 196,
+   "root_mpa": 29.0,
+   "safety": 2.1
+  },
+  "gripper pinion": {
+   "tooth_force_n": 86,
+   "root_mpa": 19.3,
+   "safety": 3.1
+  }
+ },
+ "material": {
+  "E_mpa": 1500.0,
+  "allow_mpa": 25.0,
+  "gear_allow_mpa": 60,
+  "note": "PETG-CF across layers; PAHT-CF gears in plane, moist"
+ }
+}

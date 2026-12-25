@@ -40,6 +40,7 @@ cad = [
     "matplotlib>=3.9",
     "gmsh>=4.13",
     "scikit-fem>=10",
+    "pyamg>=5",
 ]
 
 [tool.pytest.ini_options]

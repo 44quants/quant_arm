@@ -170,13 +170,13 @@ class Planner:
                 return h
         return None
 
-    def connect(self, arm, q0, q1, iters=2500) -> list[np.ndarray]:
+    def connect(self, arm, q0, q1, iters=2500, retry=3) -> list[np.ndarray]:
         """Collision-free waypoints from q0 to q1: straight, else RRT-Connect + shortcuts."""
         q0, q1 = np.asarray(q0, float), np.asarray(q1, float)
         if self.clear and self.hit(arm, q0):  # already closer than the clearance (moved by hand): get out
             self.clear = 0.0
             try:
-                return self.connect(arm, q0, q1, iters)
+                return self.connect(arm, q0, q1, iters, retry)
             finally:
                 self.clear = CLEAR
         h = self.hit(arm, q1)
@@ -218,7 +218,12 @@ class Planner:
                         break
                     if reached:
                         path = trace(A)[::-1] + trace(B)[1:]
-                        return self._smooth(arm, self._shorten(arm, path[::-1] if swapped else path))
+                        try:
+                            return self._smooth(arm, self._shorten(arm, path[::-1] if swapped else path))
+                        except Unreachable:
+                            if retry:
+                                return self.connect(arm, q0, q1, iters, retry - 1)
+                            raise
             A, B, swapped = B, A, not swapped
         raise Unreachable("no collision-free path found")
 
