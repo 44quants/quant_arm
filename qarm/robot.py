@@ -296,88 +296,123 @@ class Robot:
             return fail(f"{arm} holds nothing")
         a, h = self.arms[arm], self.held[arm]
         objs = self.objects()
-        support, ignore = 0.0, [h["name"]]
+        target = None
         if on:
-            t = self.find(on)
-            if t.name == h["name"]:
-                return fail(f"{t.name} is the thing being held; choose another target")
-            spot = self._free_spot(t, h, objs, x, y)
-            if spot is None:
-                return fail(f"there is no room left on {t.name}")
-            tx, ty, support = spot
-            where = f"{'in' if t.kind == 'tray' else 'on'} {t.name}"
+            target = self.find(on)
+            if target.name == h["name"]:
+                return fail(f"{target.name} is the thing being held; choose another target")
+            where = f"{'in' if target.kind == 'tray' else 'on'} {target.name}"
         else:
             if x is None or y is None:
                 return fail("give x and y in cm, or 'on' with an object name")
-            tx, ty = x / 100, y / 100
-            half = float(max(h["size"][:2])) / 2
+            half = float(sorted(h["size"])[1]) / 2
             for o in objs.values():
                 if o.name != h["name"] and not o.held_by:
-                    gap = np.hypot(o.pos[0] - tx, o.pos[1] - ty) - half * 0.8 - min(o.size[:2]) / 2
+                    gap = np.hypot(o.pos[0] - x / 100, o.pos[1] - y / 100) - half * 0.8 - min(o.size[:2]) / 2
                     if gap < 0:
                         return fail(f"({x:.0f}, {y:.0f}) is occupied by {o.name}; choose a spot at least {(-gap + 0.02) * 100:.0f} cm further away, or use on='{o.name}'")
             where = f"at ({x:.0f}, {y:.0f})"
-        self._sync(ignore)
-        p0, R0 = self._tcp(a)
-        base = np.asarray(self.mounts[arm].pos)
-        az0, az1 = math.atan2(*(p0 - base)[1::-1]), math.atan2(ty - base[1], tx - base[0])
-        turn = kin.wrap(az1 - az0)
-        off = R0 @ h["p"]
-        why = "out of reach"
-        cands = [math.radians(yaw) - math.atan2((R0 @ h["R"])[1, 0], (R0 @ h["R"])[0, 0])] if yaw is not None else [turn, turn + 0.4, turn - 0.4, 0.0, turn + 0.9, turn - 0.9, turn + math.pi / 2, turn - math.pi / 2, turn + math.pi]
-        for d in cands:
-            Rz = kin.rz(d)
-            R1 = Rz @ R0
-            c = Rz @ off
-            p1 = np.array([tx - c[0], ty - c[1], support + h["bottom"] + 0.004])
-            above = p1 + [0, 0, 0.06]
-            for q in self.plan.ik(arm, above, R1, a.q_ref):
-                if self.plan.hit(arm, q):
-                    why = f"blocked by {self.plan.hit(arm, q)}"
+        self._sync([h["name"]])
+        why, room = "out of reach", target is None
+        m = self.mounts[arm]
+        B = kin.rz(math.radians(m.yaw)).T
+        tries = 0
+        for Ro, half in self._rest_poses(a, h, yaw):
+            if target is None:
+                spots = [(x / 100, y / 100, 0.0)]
+            else:
+                spots = self._free_spots(target, half, h, objs, x, y)
+            room = room or bool(spots)
+            R1 = Ro @ h["R"].T
+            if R1[2, 2] > -0.05:  # the gripper would have to come from below
+                continue
+            c = R1 @ h["p"]
+            for tx, ty, support in spots[:4]:
+                p1 = np.array([tx - c[0], ty - c[1], support + half[2] - c[2] + 0.004])
+                if p1[2] + TIP * R1[2, 2] < 0.0:
                     continue
-                m = self.mounts[arm]
-                B = kin.rz(math.radians(m.yaw)).T
-                try:
-                    down = line(q, B @ (p1 - m.pos), B @ R1)
-                    hit = self.plan.path_hit(arm, down[:-1])
-                    if hit:
-                        why = f"blocked by {hit}"
-                        continue
-                    path = self.plan.connect(arm, a.q_ref, q)
-                except Unreachable as e:
-                    why = str(e)
-                    continue
-                self.on_event(f"{arm}: placing {h['name']} {where}")
-                self._run(a, path)
-                if a.state.grip < h["width"] - 0.006:
-                    del self.held[arm]
-                    return fail(f"{h['name']} was lost on the way")
-                self._line(a, p1 - [0, 0, 0.004], speed=0.3, guard=1.0)  # stops on contact
-                self._release(a)
-                return ok(f"{h['name']} placed {where}")
+                for lift in (0.06, 0.03):
+                    for q in self.plan.ik(arm, p1 + [0, 0, lift], R1, a.q_ref)[:3]:
+                        hit = self.plan.hit(arm, q)
+                        if hit:
+                            why = f"blocked by {hit}"
+                            continue
+                        try:
+                            down = line(q, B @ (p1 - m.pos), B @ R1)
+                            hit = self.plan.path_hit(arm, down[:-1])
+                            if hit:
+                                why = f"blocked by {hit}"
+                                continue
+                            tries += 1
+                            if tries > 6:
+                                return fail(f"cannot place {h['name']} {where}: {why}")
+                            path = self.plan.connect(arm, a.q_ref, q)
+                        except Unreachable as e:
+                            why = str(e)
+                            continue
+                        self.on_event(f"{arm}: placing {h['name']} {where}")
+                        self._run(a, path)
+                        if a.state.grip < h["width"] - 0.006:
+                            del self.held[arm]
+                            return fail(f"{h['name']} was lost on the way")
+                        self._line(a, p1 - [0, 0, 0.004], speed=0.3, guard=1.0)  # stops on contact
+                        self._release(a)
+                        return ok(f"{h['name']} placed {where}")
+        if not room:
+            return fail(f"there is no room left on {target.name}")
         return fail(f"cannot place {h['name']} {where}: {why}")
 
-    def _free_spot(self, t: Obj, h, objs, x, y):
-        """Spot on or in t that is clear of what is already there."""
+    def _rest_poses(self, a: Arm, h, yaw=None):
+        """Stable orientations of the held object, least wrist motion first: (R, half extents)."""
+        R0 = self._tcp(a)[1] @ h["R"]
+        s = np.asarray(h["size"], float)
+        out = []
+        for k in range(3):
+            if h["kind"] in ("pot", "tray") and k != 2:
+                continue
+            i, j = [n for n in range(3) if n != k]
+            if k != 2 and min(s[i], s[j]) < 0.4 * s[k]:
+                continue  # would topple
+            for sg in (1, -1) if h["kind"] not in ("pot", "tray", "pcb") else (1,):
+                for ang in np.linspace(0, 2 * math.pi, 16, endpoint=False):
+                    up = np.array([0, 0, 1.0]) * sg
+                    ex = np.array([math.cos(ang), math.sin(ang), 0])
+                    R = np.zeros((3, 3))
+                    R[:, k], R[:, i] = up, ex
+                    R[:, j] = np.cross(up, ex) if (k, i, j) in ((0, 1, 2), (1, 2, 0), (2, 0, 1)) else np.cross(ex, up)
+                    if yaw is not None and k == 2 and abs(kin.wrap(ang - math.radians(yaw))) > 0.21:
+                        continue
+                    turn = math.acos(max(-1, min(1, (np.trace(R0.T @ R) - 1) / 2)))
+                    half = np.array([sum(abs(R[r, n]) * s[n] / 2 for n in range(3)) for r in range(3)])
+                    out.append((turn + (0.6 if k != 2 else 0), R, half))
+        out.sort(key=lambda t: t[0])
+        return [(R, half) for _, R, half in out]
+
+    def _free_spots(self, t: Obj, half, h, objs, x, y):
+        """Spots (x, y, support height) on or in t, clear of its contents, best first."""
         inside = t.kind == "tray"
         support = t.bottom + 0.004 if inside else t.top
-        r = float(max(h["size"][:2])) / 2
-        if x is not None and y is not None:
-            return x / 100, y / 100, support
+        if x is not None and y is not None and abs(x / 100 - t.pos[0]) < t.size[0] / 2 and abs(y / 100 - t.pos[1]) < t.size[1] / 2:
+            return [(x / 100, y / 100, support)]
         others = [o for o in objs.values() if o.name not in (h["name"], t.name) and not o.held_by and self._under(o, {t.name: t})]
-        lim = t.size[:2] / 2 - (r * 0.8 + 0.006 if inside else 0)
-        best = None
-        for fx in np.linspace(-1, 1, 7 if inside else 1) if inside else (0.0,):
+        c, s_ = abs(math.cos(t.yaw)), abs(math.sin(t.yaw))
+        hx, hy = half[0] * c + half[1] * s_, half[0] * s_ + half[1] * c
+        lim = t.size[:2] / 2 - np.array([hx, hy]) - 0.005
+        if inside and lim.min() < -0.001:
+            return []
+        out = []
+        for fx in np.linspace(-1, 1, 7) if inside else (0.0,):
             for fy in np.linspace(-1, 1, 7) if inside else (0.0,):
-                d = kin.rz(t.yaw) @ [fx * max(lim[0], 0), fy * max(lim[1], 0), 0]
-                p = t.pos + d
-                gap = min((float(np.hypot(*(o.pos[:2] - p[:2]))) - max(o.size[:2]) / 2 - r for o in others), default=1.0)
-                score = min(gap, 0.02) * 100 - np.hypot(fx, fy) * 0.3
-                if gap > 0.004 and (best is None or score > best[0]):
-                    best = (score, p)
-        if best is None:
-            return None
-        return float(best[1][0]), float(best[1][1]), support
+                p = t.pos + kin.rz(t.yaw) @ [fx * max(lim[0], 0), fy * max(lim[1], 0), 0]
+                gap = 1.0
+                for o in others:
+                    oc, os_ = abs(math.cos(o.yaw)), abs(math.sin(o.yaw))
+                    ox, oy = (o.size[0] * oc + o.size[1] * os_) / 2, (o.size[0] * os_ + o.size[1] * oc) / 2
+                    gap = min(gap, max(abs(o.pos[0] - p[0]) - ox - half[0], abs(o.pos[1] - p[1]) - oy - half[1]))
+                if gap > 0.004:
+                    out.append((min(gap, 0.025) * 100 - np.hypot(fx, fy) * 0.3, p))
+        out.sort(key=lambda t: -t[0])
+        return [(float(p[0]), float(p[1]), support) for _, p in out]
 
     def _release(self, a: Arm):
         h = self.held.pop(a.name, None)
