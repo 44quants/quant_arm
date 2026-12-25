@@ -1,0 +1,241 @@
+"""100 Hz arm controller: trajectories, streaming, feed-forward, safety."""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+
+import mujoco
+import numpy as np
+
+from . import geometry as g
+from . import kin, mjcf
+from .backend import Backend, State
+from .motion import Follower, Trajectory
+
+DT = 0.01
+STIFF = np.array([mjcf.SERVO_KP * j.ratio**2 * len(j.servos) * (g.GEAR_EFF if j.pinion else 1) for j in g.JOINTS])
+DAMP = np.array([mjcf.SERVO_DAMP * j.ratio**2 * len(j.servos) for j in g.JOINTS])
+
+
+class ArmFault(RuntimeError):
+    """Motion was stopped by the safety layer; the message says why."""
+
+
+@dataclass
+class Limits:
+    track_err: float = np.radians(9.0)  # following error that means "blocked"
+    track_time: float = 0.25  # s
+    temp_warn: float = 58.0
+    temp_stop: float = 68.0  # the servo itself cuts out at 70 C
+    volt_min: float = 10.2
+    contact_nm: tuple = (3.0, 4.0, 3.2, 1.6, 1.4, 1.2)  # unexpected torque that means contact
+
+
+class Arm:
+    def __init__(self, backend: Backend, limits: Limits | None = None):
+        self.b, self.name = backend, backend.name
+        self.lim = limits or Limits()
+        self._gm = mujoco.MjModel.from_xml_string(mjcf.build((mjcf.Mount("m"),), visuals=False))
+        self._gd = mujoco.MjData(self._gm)
+        self._site = self._gm.site("m_tcp").id
+        self.payload = 0.0  # kg, set by the skills after a grasp
+        self.state: State = backend.read()
+        self.mode = "hold"  # hold | traj | stream | free | fault
+        self.fault: str | None = None
+        self.q_ref = self.state.q.copy()
+        self.dq_ref = np.zeros(6)
+        self.grip_ref, self.grip_cmd, self.grip_force = self.state.grip, self.state.grip, 20.0
+        self.grip_speed = 0.12  # m/s total opening
+        self.traj: Trajectory | None = None
+        self.t0 = 0.0
+        self.time = 0.0
+        self.follow: Follower | None = None
+        self.scale = 1.0  # live speed override, 0..1
+        self._late = 0.0
+        self.ext = np.zeros(6)  # estimated external torque
+        self.guard: float | None = None  # contact sensitivity during guarded moves
+        self.contact = False
+        self.lock = threading.RLock()
+        self.log: deque = deque(maxlen=600)
+
+    # ---- model ----------------------------------------------------------------
+    def gravity(self, q, payload=None) -> np.ndarray:
+        """Joint torque that holds the arm (and payload) still at q."""
+        d, m = self._gd, self._gm
+        d.qpos[:] = 0
+        d.qpos[:6] = q
+        d.qvel[:] = 0
+        mujoco.mj_kinematics(m, d)
+        mujoco.mj_comPos(m, d)
+        mujoco.mj_crb(m, d)
+        mujoco.mj_comVel(m, d)
+        mujoco.mj_rne(m, d, 0, d.qfrc_bias)
+        tau = d.qfrc_bias[:6].copy()
+        w = self.payload if payload is None else payload
+        if w:
+            J = np.zeros((3, m.nv))
+            mujoco.mj_jacSite(m, d, J, None, self._site)
+            tau += J[2, :6] * 9.81 * w
+        return tau
+
+    # ---- commands ---------------------------------------------------------------
+    def run(self, traj: Trajectory):
+        with self.lock:
+            self._need_ok()
+            self.traj, self.t0, self.mode, self._prog, self.contact = traj, self.time, "traj", 0.0, False
+
+    def stream(self, q):
+        """Follow a moving joint target (call as often as you like)."""
+        with self.lock:
+            self._need_ok()
+            if self.mode != "stream":
+                self.follow, self.mode = Follower(self.q_ref), "stream"
+            self.follow.goal = np.clip(q, kin.LO, kin.HI)
+
+    def hold(self):
+        with self.lock:
+            if self.mode != "fault":
+                self.mode, self.traj, self.dq_ref = "hold", None, np.zeros(6)
+
+    def free(self, on=True):
+        """Hand guiding: torque off, positions still read. Support the arm first."""
+        with self.lock:
+            self.b.torque(not on)
+            self.mode = "free" if on else "hold"
+            self.q_ref = self.state.q.copy()
+
+    def gripper(self, opening, force=20.0):
+        with self.lock:
+            self.grip_cmd = float(np.clip(opening, 0, g.GRIP_STROKE / 1000))
+            self.grip_force = float(np.clip(force, 1.0, mjcf.GRIP_MAX_N))
+
+    def stop(self, why="stopped"):
+        """Controlled stop: hold the present position, refuse motion until reset()."""
+        with self.lock:
+            self.mode, self.fault, self.traj = "fault", why, None
+            self.q_ref, self.dq_ref = self.state.q.copy(), np.zeros(6)
+
+    def reset(self):
+        with self.lock:
+            self.fault, self.mode = None, "hold"
+            self.q_ref, self._late = self.state.q.copy(), 0.0
+            self.b.torque(True)
+
+    def _need_ok(self):
+        if self.mode == "fault":
+            raise ArmFault(self.fault or "fault")
+        if self.mode == "free":
+            raise ArmFault("arm is in hand-guiding mode")
+
+    @property
+    def busy(self) -> bool:
+        return self.mode == "traj"
+
+    # ---- loop --------------------------------------------------------------------
+    def tick(self, dt=DT):
+        with self.lock:
+            s = self.state = self.b.read()
+            self.time += dt
+            if self.mode == "traj" and self.traj:
+                self._prog += dt * self.scale
+                self.q_ref, v = self.traj.sample(self._prog)
+                self.dq_ref = v * self.scale
+                if self._prog >= self.traj.T:
+                    self.mode, self.traj, self.dq_ref = "hold", None, np.zeros(6)
+            elif self.mode == "stream" and self.follow:
+                q, v = self.follow.step(dt)
+                self.q_ref, self.dq_ref = q.copy(), v.copy()
+            grav = self.gravity(self.q_ref)
+            self._watch(s, grav, dt)
+            if self.mode == "free":
+                self.q_ref = s.q.copy()
+                return
+            step = self.grip_speed * dt
+            self.grip_ref += float(np.clip(self.grip_cmd - self.grip_ref, -step, step))
+            # position servos sag under load; bias the goal by the predicted torque
+            cmd = self.q_ref + (grav + DAMP * self.dq_ref) / STIFF
+            self.b.write(cmd, self.grip_ref, self.grip_force)
+            self.log.append((self.time, self.q_ref.copy(), s.q, s.tau))
+
+    def _watch(self, s: State, grav, dt):
+        lim = self.lim
+        self.ext = 0.85 * self.ext + 0.15 * (s.tau - grav - DAMP * self.dq_ref)
+        if self.mode == "fault":
+            return
+        if self.guard is not None and self.mode == "traj" and self._prog > 0.12:
+            if np.any(np.abs(self.ext) > np.array(lim.contact_nm) * self.guard):
+                self.contact, self.mode, self.traj = True, "hold", None
+                self.q_ref, self.dq_ref = s.q.copy(), np.zeros(6)
+                return
+        err = np.abs(self.q_ref - s.q)
+        self._late = self._late + dt if self.mode in ("traj", "stream", "hold") and np.any(err > lim.track_err) else 0.0
+        if self._late > lim.track_time:
+            j = int(np.argmax(err))
+            return self.stop(f"J{j + 1} is blocked: {np.degrees(err[j]):.0f} deg behind the path")
+        if s.temp.max() > lim.temp_stop:
+            return self.stop(f"servo {int(s.temp.argmax()) + 1} overheated ({s.temp.max():.0f} C)")
+        if s.volt < lim.volt_min:
+            return self.stop(f"supply voltage dropped to {s.volt:.1f} V")
+
+    # ---- helpers -------------------------------------------------------------------
+    def tcp(self):
+        return kin.fk(self.state.q)
+
+
+class Runner:
+    """Ticks arms and world together, in real time or as fast as possible."""
+
+    def __init__(self, arms, world=None, realtime=False):
+        self.arms, self.world, self.realtime = list(arms), world, realtime
+        self._stop = threading.Event()
+        self._th: threading.Thread | None = None
+        self.jitter = deque(maxlen=500)
+        self.hooks: list = []
+
+    def once(self):
+        for a in self.arms:
+            a.tick(DT)
+        if self.world:
+            self.world.step(DT)
+        for h in self.hooks:
+            h()
+
+    def start(self):
+        self.realtime = True
+        self._stop.clear()
+        self._th = threading.Thread(target=self._loop, daemon=True, name="qarm-100Hz")
+        self._th.start()
+        return self
+
+    def _loop(self):
+        nxt = time.perf_counter()
+        while not self._stop.is_set():
+            t = time.perf_counter()
+            self.jitter.append(t - nxt)
+            self.once()
+            nxt += DT
+            lag = nxt - time.perf_counter()
+            if lag > 0:
+                time.sleep(lag)
+            elif lag < -0.1:
+                nxt = time.perf_counter()
+
+    def close(self):
+        self._stop.set()
+        if self._th:
+            self._th.join(1.0)
+
+    def wait(self, seconds=0.0, until=None, timeout=60.0):
+        """Block a skill for `seconds`, or until the predicate is true."""
+        n = int(round((timeout if until else seconds) / DT))
+        for _ in range(max(n, 1)):
+            if until and until():
+                return True
+            if self.realtime:
+                time.sleep(DT)
+            else:
+                self.once()
+        return until is None
