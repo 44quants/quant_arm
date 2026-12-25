@@ -43,6 +43,7 @@ class ArmConfig:
     sign: dict = field(default_factory=dict)  # servo id -> +1 / -1
     zero: dict = field(default_factory=dict)  # servo id -> counts at joint 0 (gripper: closed)
     preload: float = 0.5  # servo degrees, each way
+    load_gain: list = field(default_factory=lambda: [1.0] * 6)  # measured / expected torque, see calibrate.tare
     camera: dict = field(default_factory=dict)  # intrinsics and hand-eye, see qarm.vision
     calibrated: bool = False
 
@@ -113,6 +114,7 @@ class HardwareArm:
             for s in j.servos:  # current gives the size, PWM load the direction
                 amp = max(abs(f(s, R.CURRENT)) * 0.0065 - g.IDLE_A * 0.5, 0.0)
                 tau[k] += np.sign(f(s, R.LOAD)) * amp * NM_PER_A * self.cfg.sign[s] * j.ratio * eff
+        tau /= np.asarray(self.cfg.load_gain)
         s = g.GRIP_SERVO
         grip = (f(s, R.POS) - self.cfg.zero[s]) * self.cfg.sign[s] / CPR * np.pi / 180 * GRIP_R / 1000 * 2
         amp = max(abs(f(s, R.CURRENT)) * 0.0065 - g.IDLE_A * 0.5, 0.0)

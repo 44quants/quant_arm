@@ -13,7 +13,7 @@ from typing import Callable
 
 import numpy as np
 
-from . import geometry as g
+from . import geometry as g, plan
 from . import kin, mjcf
 from .arm import Arm, ArmFault, Runner
 from .motion import Trajectory, Unreachable, line
@@ -34,6 +34,12 @@ def ok(msg, **kw):
 
 def fail(msg, **kw):
     return {"ok": False, "msg": msg, **kw}
+
+
+def _axis_rot(axis, a):
+    """Rotation matrix about a unit axis."""
+    K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
 
 
 class Robot:
@@ -184,6 +190,16 @@ class Robot:
             closings = [(o.yaw, float(s[0])), (o.yaw + math.pi / 2, float(s[1]))]
             closings.sort(key=lambda c: c[1])
         closings = [c for c in closings if c[1] <= MAX_W]
+        # something thin on a stand: close where it sticks out, or the stand comes along
+        below = self._under(o, self.objects()) if s[2] <= 0.012 else None
+
+        def overhang(ca, w):
+            if below is None:
+                return 0.0
+            c_, s_ = abs(math.cos(ca - below.yaw)), abs(math.sin(ca - below.yaw))
+            return (w - below.size[0] * c_ - below.size[1] * s_) / 2
+
+        closings.sort(key=lambda c: overhang(*c) < 0.004)
         if not closings:
             raise SkillError(f"{o.name} is {min(s[0], s[1]) * 100:.1f} cm wide, the gripper opens {MAX_W * 100:.1f} cm")
         if s[2] < 0.004 and o.bottom < 0.004:
@@ -191,13 +207,14 @@ class Robot:
         z_mid = o.pos[2] if s[2] < 0.045 else o.top - 0.022
         if crowded and s[2] > 0.028:
             z_mid = o.top - 0.011  # just the tip of the fingers: keeps the gripper body above the neighbours
-        z_top = max(z_mid, o.bottom + TIP + 0.002)
         side_only = o.kind == "pot"
         pitches = (100, 108, 92, 116) if side_only else (180, 165, 150, 135, 120, 105, 95)
         for pi_, pitch in enumerate(pitches):
             if pitch < 125 and s[2] < 0.05 and not side_only:
                 continue  # flat things are only taken from above
             for ci, (ca, w) in enumerate(closings):
+                # finger tips stay 2 mm above the table, but reach 3 mm below an overhanging edge
+                z_top = max(z_mid, o.bottom + TIP + (0.002 if below is None else -0.003 if overhang(ca, w) >= 0.004 else 0.0005))
                 for yaw in (ca - math.pi / 2, ca + math.pi / 2):
                     d = kin.wrap(yaw - az)
                     if pitch != 180 and abs(d) > math.radians(75):
@@ -279,7 +296,7 @@ class Robot:
             if abs(d[0]) < b.size[0] / 2 and abs(d[1]) < b.size[1] / 2:
                 if b.kind == "tray" and o.bottom < b.top:
                     return b
-                if abs(o.bottom - b.top) < 0.012:
+                if -0.004 < o.bottom - b.top < 0.012:
                     return b
         return None
 
@@ -361,14 +378,27 @@ class Robot:
                 if o.name != h["name"] and not o.held_by:
                     gap = np.hypot(o.pos[0] - x / 100, o.pos[1] - y / 100) - half * 0.8 - min(o.size[:2]) / 2
                     if gap < 0:
-                        return fail(f"({x:.0f}, {y:.0f}) is occupied by {o.name}; choose a spot at least {(-gap + 0.02) * 100:.0f} cm further away, or use on='{o.name}'")
+                        return fail(f"({x:.0f}, {y:.0f}) is occupied by {o.name}. {self._suggest(a, x / 100, y / 100, half, objs, h['name'])}")
             where = f"at ({x:.0f}, {y:.0f})"
         self._sync([h["name"]])
         why, room = "out of reach", target is None
         m = self.mounts[arm]
         B = kin.rz(math.radians(m.yaw)).T
         tries = 0
-        for Ro, half in self._rest_poses(a, h, yaw):
+        poses = self._rest_poses(a, h, yaw)
+        if target is None or target.kind == "tray":
+            # far away the wrist cannot stay vertical: lean outwards a little, the object settles flat
+            c = np.array([x / 100, y / 100]) if target is None else target.pos[:2]
+            d = (c - np.asarray(m.pos)[:2]) / max(float(np.linalg.norm(c - np.asarray(m.pos)[:2])), 1e-6)
+            s = np.asarray(h["size"], float)
+            for deg in (8, 15, 22):
+                T = _axis_rot(np.array([d[1], -d[0], 0.0]), math.radians(deg))
+                for Ro, half in poses[:8]:
+                    if deg > 8 and half[2] > 1.6 * min(half[:2]):
+                        continue  # tall things would topple
+                    Rt = T @ Ro
+                    poses.append((Rt, np.array([sum(abs(Rt[i, n]) * s[n] / 2 for n in range(3)) for i in range(3)])))
+        for Ro, half in poses:
             if target is None:
                 spots = [(x / 100, y / 100, 0.0)]
             else:
@@ -380,7 +410,9 @@ class Robot:
             c = R1 @ h["p"]
             for tx, ty, support in spots[:4]:
                 p1 = np.array([tx - c[0], ty - c[1], support + half[2] - c[2] + 0.004])
-                if p1[2] + TIP * R1[2, 2] < 0.0:
+                if target is None or target.kind == "tray":  # fingers may reach below a thin object
+                    p1[2] = max(p1[2], support + 0.003 - TIP * R1[2, 2])
+                if p1[2] + TIP * R1[2, 2] < -0.001:
                     continue
                 for lift in (0.06, 0.03):
                     for q in self.plan.ik(arm, p1 + [0, 0, lift], R1, a.q_ref)[:3]:
@@ -391,6 +423,11 @@ class Robot:
                         try:
                             down = line(q, B @ (p1 - m.pos), B @ R1)
                             hit = self.plan.path_hit(arm, down[:-1])
+                            if not hit:  # room to open the fingers down there?
+                                J = self.plan.d.qpos[self.plan.jadr[arm]].copy()
+                                self.plan.d.qpos[self.plan.jadr[arm]] = min(h["width"] + 0.016, g.GRIP_STROKE / 1000) / 2
+                                hit = self.plan.hit(arm, down[-1])
+                                self.plan.d.qpos[self.plan.jadr[arm]] = J
                             if hit:
                                 why = f"blocked by {hit}"
                                 continue
@@ -411,7 +448,24 @@ class Robot:
                         return ok(f"{h['name']} placed {where}")
         if not room:
             return fail(f"there is no room left on {target.name}")
+        if target is None and "out of reach" in why:
+            why += f". {self._suggest(a, x / 100, y / 100, float(sorted(h['size'])[1]) / 2, objs, h['name'])}"
         return fail(f"cannot place {h['name']} {where}: {why}")
+
+    def _suggest(self, a: Arm, x, y, half, objs, skip) -> str:
+        """The free, reachable table spot nearest to (x, y), in words."""
+        base = np.asarray(self.mounts[a.name].pos)[:2]
+        best = None
+        for gx in np.arange(-0.10, 0.45, 0.02):
+            for gy in np.arange(-0.62, 0.63, 0.02):
+                rad = float(np.hypot(gx - base[0], gy - base[1]))
+                if not 0.17 < rad < 0.34 or gx - base[0] < 0.02:
+                    continue
+                if all(np.hypot(o.pos[0] - gx, o.pos[1] - gy) - half - float(np.hypot(*o.size[:2])) / 2 > 0.022 for o in [*objs.values(), *self.zones] if o.name != skip):
+                    d = float(np.hypot(gx - x, gy - y))
+                    if best is None or d < best[0]:
+                        best = (d, gx, gy)
+        return f"Nearest free spot: ({best[1] * 100:.0f}, {best[2] * 100:.0f})" if best else "The table is full around here"
 
     def _rest_poses(self, a: Arm, h, yaw=None):
         """Stable orientations of the held object, least wrist motion first: (R, half extents)."""
@@ -452,8 +506,8 @@ class Robot:
         if inside and lim.min() < -0.001:
             return []
         out = []
-        for fx in np.linspace(-1, 1, 7) if inside else (0.0,):
-            for fy in np.linspace(-1, 1, 7) if inside else (0.0,):
+        for fx in np.linspace(-1, 1, 9) if inside else (0.0,):
+            for fy in np.linspace(-1, 1, 9) if inside else (0.0,):
                 p = t.pos + kin.rz(t.yaw) @ [fx * max(lim[0], 0), fy * max(lim[1], 0), 0]
                 gap = 1.0
                 for o in others:
@@ -461,7 +515,8 @@ class Robot:
                     ox, oy = (o.size[0] * oc + o.size[1] * os_) / 2, (o.size[0] * os_ + o.size[1] * oc) / 2
                     gap = min(gap, max(abs(o.pos[0] - p[0]) - ox - half[0], abs(o.pos[1] - p[1]) - oy - half[1]))
                 if gap > 0.004:
-                    out.append((min(gap, 0.025) * 100 - np.hypot(fx, fy) * 0.3, p))
+                    # fill trays from a corner, so that later things still fit
+                    out.append(((fx + fy) * 0.5 + min(gap, 0.012) * 40 if inside else 0.0, p))
         out.sort(key=lambda t: -t[0])
         return [(float(p[0]), float(p[1]), support) for _, p in out]
 
@@ -478,14 +533,19 @@ class Robot:
         self._sync((ignore,) if ignore else ())
         m = self.mounts[a.name]
         B = kin.rz(math.radians(m.yaw)).T
-        for p in goals:
+        for strict in (True, False):  # second round: we may start in contact, so forgive the first third
+            self.plan.clear = plan.CLEAR if strict else 0.0
             try:
-                path = line(a.q_ref, B @ (np.asarray(p) - m.pos))
-            except Unreachable:
-                continue
-            if self.plan.path_hit(a.name, path) is None:
-                self._run(a, path, speed)
-                return True
+                for p in goals:
+                    try:
+                        path = line(a.q_ref, B @ (np.asarray(p) - m.pos))
+                    except Unreachable:
+                        continue
+                    if self.plan.path_hit(a.name, path if strict else path[len(path) // 3 :]) is None:
+                        self._run(a, path, speed)
+                        return True
+            finally:
+                self.plan.clear = plan.CLEAR
         return False  # stay; the next planned move finds its own way out
 
     def _release(self, a: Arm):
@@ -887,7 +947,7 @@ class Robot:
         try:
             self.cancelled.clear()
             return getattr(self, skill)(**kw)
-        except (SkillError, Unreachable) as e:
+        except (SkillError, ValueError) as e:  # Unreachable is a ValueError
             return fail(str(e))
         except ArmFault as e:
             for a in self.arms.values():
@@ -952,6 +1012,7 @@ def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, v
             port = EmuPort(w, m.name, seed=k)
             bus = Bus(port)
             h = HardwareArm(bus, auto_calibrate(bus, port, m.name))
+            h.cfg.load_gain = [1.0, 0.931, 0.924, 1.0, 1.0, 1.0]  # what calibrate.tare() finds here
             h.torque(True)
             backs.append(h)
     else:

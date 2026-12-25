@@ -67,6 +67,37 @@ def tip_error(e, dq, n=200):
     return float(np.mean(out)) * 1000
 
 
+def tare(robot, arm: str):
+    """Teach the torque estimate the real motor constant and gear losses. The gripper must be empty.
+
+    The arm's own weight is known from the CAD model, so it is the reference mass: move
+    slowly up and down between low and high torque and compare. Both directions
+    average out friction.
+    """
+    a = robot.arms[arm]
+    cfg = a.b.cfg
+    old, rows = np.array(cfg.load_gain, float), []
+
+    def probe():
+        if a.mode == "traj" and np.abs(a.dq_ref[1:3]).max() > 0.05:
+            rows.append(np.concatenate([a.state.tau[1:3] * old[1:3], a.gravity(a.state.q, 0.0)[1:3]]))
+
+    robot.runner.hooks.append(probe)
+    try:
+        lo, hi = np.radians([0, 35, 75, 0, 60, 0]), np.radians([0, -20, 100, 0, 60, 0])
+        out = np.radians([0, 40, 40, 0, 60, 0])
+        for q in (lo, hi, lo, out, hi, out, kin.HOME):
+            robot._goto(a, q, speed=0.25)
+    finally:
+        robot.runner.hooks.remove(probe)
+    M = np.array(rows)
+    k = (M[:, :2] * M[:, 2:]).sum(0) / (M[:, 2:] ** 2).sum(0)
+    if not ((k > 0.4) & (k < 1.8)).all():
+        raise RuntimeError(f"torque reading is off by {k.round(2).tolist()}: is something in the gripper, or a gear stuck?")
+    cfg.load_gain = [1.0, round(float(k[0]), 4), round(float(k[1]), 4), 1.0, 1.0, 1.0]
+    return cfg.load_gain
+
+
 def run(arm: str, emulate: bool, con):
     if emulate:
         robot, cam, e = rehearsal()
@@ -89,6 +120,9 @@ def run(arm: str, emulate: bool, con):
     if emulate:
         con.print(f"rehearsal: mean tip error {tip_error(e, 0 * dq):.2f} mm before, {tip_error(e, dq):.2f} mm after")
         return tip_error(e, 0 * dq), tip_error(e, dq), rms
+    con.print("Now weighing its own arm, so that it can weigh things and feel contact. The gripper must be empty.")
+    robot.arms[arm].b.cfg.load_gain = [1.0] * 6
+    cfg.load_gain = tare(robot, arm)
     apply_offset(cfg, np.degrees(dq))
     focus = cfg.camera.get("focus")
     cfg.camera = model.dump()
