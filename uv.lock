@@ -1250,6 +1250,7 @@ dependencies = [
     { name = "pillow" },
     { name = "pyserial" },
     { name = "rich" },
+    { name = "scipy" },
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -1277,9 +1278,10 @@ requires-dist = [
     { name = "mujoco", specifier = ">=3.3" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "opencv-contrib-python-headless", specifier = ">=4.10" },
-    { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pillow", specifier = ">=11.0" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "rich", specifier = ">=13.7" },
+    { name = "scipy", specifier = ">=1.13" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]

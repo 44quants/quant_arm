@@ -58,6 +58,7 @@ class Arm:
         self.ext = np.zeros(6)  # estimated external torque
         self.guard: float | None = None  # contact sensitivity during guarded moves
         self.contact = False
+        self.trim = np.zeros(6)
         self.lock = threading.RLock()
         self.log: deque = deque(maxlen=600)
 
@@ -120,9 +121,10 @@ class Arm:
 
     def reset(self):
         with self.lock:
+            self.b.torque(True)  # raises when the servos are still unreachable
+            self.state = self.b.read()
             self.fault, self.mode = None, "hold"
-            self.q_ref, self._late = self.state.q.copy(), 0.0
-            self.b.torque(True)
+            self.q_ref, self._late, self.trim = self.state.q.copy(), 0.0, np.zeros(6)
 
     def _need_ok(self):
         if self.mode == "fault":
@@ -137,8 +139,13 @@ class Arm:
     # ---- loop --------------------------------------------------------------------
     def tick(self, dt=DT):
         with self.lock:
-            s = self.state = self.b.read()
             self.time += dt
+            try:
+                s = self.state = self.b.read()
+            except Exception as e:  # noqa: BLE001 - whatever the bus says, stop commanding
+                if self.mode != "fault":
+                    self.mode, self.fault, self.traj = "fault", str(e), None
+                return
             if self.mode == "traj" and self.traj:
                 self._prog += dt * self.scale
                 self.q_ref, v = self.traj.sample(self._prog)
@@ -156,7 +163,9 @@ class Arm:
             step = self.grip_speed * dt
             self.grip_ref += float(np.clip(self.grip_cmd - self.grip_ref, -step, step))
             # position servos sag under load; bias the goal by the predicted torque
-            cmd = self.q_ref + (grav + DAMP * self.dq_ref) / STIFF
+            if self.mode == "hold":  # slow integral removes what the model misses
+                self.trim = np.clip(self.trim + 1.5 * dt * (self.q_ref - s.q), -0.035, 0.035)
+            cmd = self.q_ref + (grav + DAMP * self.dq_ref) / STIFF + self.trim
             self.b.write(cmd, self.grip_ref, self.grip_force)
             self.log.append((self.time, self.q_ref.copy(), s.q, s.tau))
 
