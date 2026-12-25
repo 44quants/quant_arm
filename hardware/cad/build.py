@@ -1,0 +1,179 @@
+"""Build everything: print-ready STL, STEP, link meshes and the mass manifest.
+
+    uv run --group cad python hardware/cad/build.py
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import sys
+from collections import Counter
+from pathlib import Path
+
+import cadquery as cq
+import numpy as np
+import trimesh
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+sys.path[:0] = [str(HERE), str(ROOT)]
+
+import extras  # noqa: E402
+import parts as P  # noqa: E402
+from lib import SCREWS, put, screw_solid, servo, servo_horns  # noqa: E402
+
+from qarm import geometry as g  # noqa: E402
+
+DENSITY = {"PETG-CF": 1.25, "PAHT-CF": 1.06, "TPU 95A": 1.22, "PETG": 1.25}  # g/cm3
+LINE = 0.42  # mm extrusion width
+
+# link -> (parent, origin in the parent frame [mm]) at the zero pose
+LINK_ORIGIN = {
+    "base": (0, 0, 0),
+    "turret": (0, 0, 0),
+    "upper": (0, 0, g.H_SHOULDER),
+    "fore": (0, 0, g.H_SHOULDER + g.L_UPPER),
+    "yoke": (0, 0, g.H_SHOULDER + g.L_UPPER + g.L_FORE),
+    "wrist": (0, 0, g.H_SHOULDER + g.L_UPPER + g.L_FORE),
+    "tool": (0, 0, g.H_SHOULDER + g.L_UPPER + g.L_FORE + g.WRIST_FLANGE),
+}
+LINK_ORIGIN["jaw_a"] = LINK_ORIGIN["jaw_b"] = LINK_ORIGIN["pin10"] = LINK_ORIGIN["tool"]
+# horns turn with whatever the servo drives, not with the servo case
+HORN_LINK = {1: "pin1", 2: "pin2", 3: "pin3", 4: "pin4", 5: "pin5", 6: "pin6", 7: "yoke", 8: "yoke", 9: "tool", 10: "pin10"}
+PIN_PARENT = {"pin1": "base", "pin2": "base", "pin3": "turret", "pin4": "turret", "pin5": "upper", "pin6": "upper", "pin10": "tool"}
+for k, v in PIN_PARENT.items():
+    LINK_ORIGIN[k] = LINK_ORIGIN[v]
+
+
+def horn_loc(sid, link, loc):
+    """Shaft frame of the servo re-expressed in the link its horns turn with."""
+    a, b = LINK_ORIGIN[link], LINK_ORIGIN[HORN_LINK[sid]]
+    return cq.Location(cq.Vector(*[a[i] - b[i] for i in range(3)])) * loc
+
+
+def mesh(shape, tol=0.04, ang=0.2) -> trimesh.Trimesh:
+    vs, fs = [], []
+    n = 0
+    for s in shape.solids().vals():
+        v, f = s.tessellate(tol, ang)
+        vs += [p.toTuple() for p in v]
+        fs += [(a + n, b + n, c + n) for a, b, c in f]
+        n = len(vs)
+    m = trimesh.Trimesh(np.array(vs), np.array(fs), process=True)
+    m.merge_vertices()
+    return m
+
+
+def printed_mass(m: trimesh.Trimesh, p) -> float:
+    """Shell + infill estimate in grams (what a slicer would report, no supports)."""
+    vol = abs(m.volume) / 1000
+    shell = min(vol, m.area / 100 * p.walls * LINE / 10 * 0.92)
+    return DENSITY[p.material] * (shell + (vol - shell) * p.infill)
+
+
+def rot(deg):
+    r = trimesh.transformations
+    return r.euler_matrix(*[math.radians(d) for d in deg], axes="sxyz")
+
+
+def main():
+    stl, step = ROOT / "hardware/stl", ROOT / "hardware/step"
+    assets = ROOT / "qarm/assets"
+    for d in (stl, step, assets / "meshes"):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+
+    links: dict[str, list] = {k: [] for k in LINK_ORIGIN}
+    table, manifest_parts = [], []
+    asm = cq.Assembly(name="QuantArm")
+    colour = {"body": (0.05, 0.33, 0.27), "dark": (0.08, 0.08, 0.09), "gear": (0.13, 0.13, 0.14),
+              "rubber": (0.03, 0.03, 0.03), "accent": (0.85, 0.45, 0.2), "metal": (0.75, 0.76, 0.78),
+              "servo": (0.10, 0.10, 0.11), "screw": (0.35, 0.35, 0.37)}
+    done = set()
+
+    def export_print(p, m):
+        q = m.copy()
+        q.apply_transform(rot(p.print_rot))
+        q.apply_translation(-q.bounds[0])
+        q.export(stl / f"{p.name}.stl")
+        e = q.extents
+        table.append(dict(name=p.name, qty=p.qty, material=p.material, mass_g=round(printed_mass(m, p), 1),
+                          size_mm=[round(float(x), 1) for x in e], walls=p.walls, infill=p.infill, supports=p.supports,
+                          watertight=bool(q.is_watertight), note=p.note))
+
+    for p in P.PARTS:
+        m = mesh(p.shape)
+        if p.printed and p.name not in done:
+            done.add(p.name)
+            export_print(p, m)
+            put(p.shape, cq.Location(cq.Vector(0, 0, 0))).val().exportStep(str(step / f"{p.name}.step"))
+        mass = printed_mass(m, p) / 1000 if p.printed else p.mass
+        links[p.link].append((p.name, p.colour, m, mass))
+        asm.add(p.shape.val(), name=f"{p.link}/{p.name}/{len(asm.children)}", loc=cq.Location(cq.Vector(*LINK_ORIGIN[p.link])),
+                color=cq.Color(*colour[p.colour]))
+    sv, hn = servo(), servo_horns()
+    for sid, link, loc in P.SERVO_LOCS:
+        links[link].append((f"servo_{sid}", "servo", mesh(put(sv, loc)), g.SERVO_MASS - 0.006))
+        links[HORN_LINK[sid]].append((f"horns_{sid}", "metal", mesh(put(hn, horn_loc(sid, link, loc))), 0.006))
+        o = cq.Location(cq.Vector(*LINK_ORIGIN[link]))
+        asm.add(sv.val(), name=f"servo_{sid}", loc=o * loc, color=cq.Color(*colour["servo"]))
+    for i, s in enumerate(SCREWS):
+        d = float(s.kind[1:]) / 10
+        mass = (math.pi * d * d / 4 * s.length / 10 + math.pi * (d * 0.9) ** 2 * d) * 7.85 / 1000
+        links[s.link].append((f"screw_{i}", "screw", mesh(screw_solid(s), 0.1, 0.5), mass))
+    asm.export(str(step / "quantarm_assembly.step"))
+
+    # wiring harness: 3-wire looms, spread over the links they run through
+    HARNESS = {"turret": 0.015, "upper": 0.018, "fore": 0.014, "yoke": 0.003, "wrist": 0.006, "tool": 0.012}
+
+    man_links = {}
+    for link, items in links.items():
+        if not items:
+            continue
+        M, C, I = 0.0, np.zeros(3), np.zeros((3, 3))
+        by_col: dict[str, list] = {}
+        for name, col, m, mass in items:
+            by_col.setdefault(col, []).append(m)
+        for col, ms in by_col.items():
+            c = trimesh.util.concatenate(ms)
+            c.export(assets / "meshes" / f"{link}__{col}.stl")
+        tot = [(m, mass) for _, _, m, mass in items]
+        for m, mass in tot:
+            M += mass
+            C += mass * m.center_mass if abs(m.volume) > 1e-6 else mass * m.centroid
+        C /= M
+        for m, mass in tot:
+            k = m.copy()
+            k.density = mass / abs(m.volume)
+            I += k.moment_inertia_frame(trimesh.transformations.translation_matrix(C))
+        M += HARNESS.get(link, 0)
+        man_links[link] = dict(mass=round(M, 5), com=[round(float(x) / 1000, 6) for x in C],
+                               inertia=(I * 1e-6).round(9).tolist(), meshes=sorted(f"{link}__{c}.stl" for c in by_col))
+        for name, col, m, mass in items:
+            if not name.startswith("screw"):
+                manifest_parts.append(dict(name=name, link=link, colour=col, mass=round(mass, 5)))
+    for p in extras.PARTS:
+        export_print(p, mesh(p.shape))
+        p.shape.val().exportStep(str(step / f"{p.name}.step"))
+
+    screws = Counter((s.kind, int(s.length)) for s in SCREWS)
+    inserts = Counter(s.kind for s in SCREWS if s.insert)
+    out = dict(links=man_links, parts=manifest_parts, print=table, link_origin=LINK_ORIGIN, pin_parent=PIN_PARENT,
+               screws=[dict(kind=k, length=n, qty=q) for (k, n), q in sorted(screws.items())], inserts=dict(inserts))
+    (assets / "arm.json").write_text(json.dumps(out, indent=1))
+    per = {}
+    for t in table:
+        per[t["material"]] = per.get(t["material"], 0) + t["mass_g"] * max(t["qty"], 0)
+    print("filament [g]:", {k: round(v) for k, v in per.items()})
+    print("link masses:", {k: round(v["mass"], 3) for k, v in man_links.items()}, "total", round(sum(v["mass"] for v in man_links.values()), 3))
+    bad = [t["name"] for t in table if not t["watertight"]]
+    print("not watertight:", bad or "none")
+    big = [t["name"] for t in table if max(t["size_mm"][0] - 330, t["size_mm"][1] - 320, t["size_mm"][2] - 325) > 0]
+    print("too big for the H3C:", big or "none")
+    print("screws:", dict(screws), "inserts:", dict(inserts))
+
+
+if __name__ == "__main__":
+    main()
