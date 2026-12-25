@@ -166,7 +166,7 @@ def main():
         q.apply_translation(-q.bounds[0])
         q.export(stl / f"{p.name}.stl")
         e = q.extents
-        table.append(dict(name=p.name, qty=p.qty, material=p.material, mass_g=round(printed_mass(m, p), 1),
+        table.append(dict(name=p.name, extra=p.link == "extra", qty=p.qty, material=p.material, mass_g=round(printed_mass(m, p), 1),
                           size_mm=[round(float(x), 1) for x in e], walls=p.walls, infill=p.infill, supports=p.supports,
                           watertight=bool(q.is_watertight), note=p.note))
 
