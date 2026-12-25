@@ -194,6 +194,8 @@ def prop_xml(p: Prop) -> str:
         o += f'<geom class="prop" type="box" size="{hx} {hy} 0.002" pos="0 0 {-hz + 0.002}" rgba="{p.rgba}" mass="{p.mass}"/>'
         for px, py, sx, sy in ((hx, 0, 0.0015, hy), (-hx, 0, 0.0015, hy), (0, hy, hx, 0.0015), (0, -hy, hx, 0.0015)):
             o += f'<geom class="prop" type="box" size="{sx} {sy} {hz}" pos="{px} {py} 0" rgba="{p.rgba}" mass="{p.mass / 4}"/>'
+    elif p.kind == "board":  # printed calibration board, texture from qarm.vision
+        o += f'<geom type="box" size="{s}" material="board" mass="{p.mass}"/>'
     elif p.kind == "pcb":
         hx, hy, hz = p.size
         o += f'<geom name="{p.name}_g" class="prop" type="box" size="{s}" rgba="{p.rgba}" mass="{p.mass}" {fr}/>'
@@ -215,6 +217,9 @@ def build(mounts=(Mount("a1"),), props=(), visuals=True, timestep=0.002) -> str:
     eq = "".join(f'<joint joint1="{m.name}_ja" joint2="{m.name}_jb" solref="0.004 1"/>' for m in mounts)
     used = sorted({f for d in manifest()["links"].values() for f in d["meshes"]}) if visuals else []
     mesh = "".join(f'<mesh name="{f[:-4]}" file="{f}" scale="0.001 0.001 0.001"/>' for f in used)
+    boards = [p for p in props if p.kind == "board"]
+    if boards:
+        mesh += f'<texture name="board" type="2d" file="{boards[0].label}"/><material name="board" texture="board" texuniform="false" specular="0"/>'
     mats = "".join(f'<material name="m_{k}" rgba="{v}" specular="0.35" shininess="0.45"/>' for k, v in RGBA.items())
     return f"""<mujoco model="quantarm">
 <compiler angle="degree" autolimits="true" meshdir="{ASSETS / 'meshes'}" inertiafromgeom="auto"/>

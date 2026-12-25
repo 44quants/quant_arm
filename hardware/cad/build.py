@@ -110,6 +110,41 @@ def pack(links, path):
     print(f"pack: {len(items)} parts, {path.stat().st_size / 1e6:.1f} MB")
 
 
+def write_steps(path, links):
+    """Assembly steps with every part and screw key resolved, for the 3-D guide and the video."""
+    from check_assembly import screw_filter
+    from steps import JOIN_PATH, STEPS
+
+    keys = {}
+    for link, rows in links.items():
+        for name, *_ in rows:
+            if name.startswith("screw_"):
+                sc = SCREWS[int(name[6:])]
+                keys[f"{link}/{name}"] = dict(link=link, note=sc.note, dir=sc.dir, kind=sc.kind, length=sc.length)
+    subs, out = {}, []
+    for s in STEPS:
+        cur = subs.setdefault(s["sub"], [])
+        e = dict(title=s["title"], text=s["text"], tools=s["tools"], check=s["check"], sub=s["sub"], parts=[], screws=[], join=None)
+        if s["join"]:
+            moved = subs.pop(s["join"]) if s["join"] != s["sub"] else []
+            e["join"] = dict(keys=list(moved), path=[list(p) for p in JOIN_PATH[s["join"]]], twist=60 if s["join"] == "grip" else 0)
+            cur += moved
+        for spec, pts in s["parts"]:
+            ks = spec.split("+")
+            e["parts"].append(dict(keys=ks, path=[list(p) for p in pts]))
+            cur += ks
+        kinds = Counter()
+        for spec in s["screws"]:
+            ks = [k for k, it in keys.items() if screw_filter(spec, it)]
+            e["screws"] += ks
+            cur += ks
+            for k in ks:
+                kinds[f"{keys[k]['kind']}x{keys[k]['length']:.0f}"] += 1
+        e["fasteners"] = dict(kinds)
+        out.append(e)
+    path.write_text(json.dumps(out, indent=1))
+
+
 def main():
     stl, step = ROOT / "hardware/stl", ROOT / "hardware/step"
     assets = ROOT / "qarm/assets"
@@ -156,6 +191,7 @@ def main():
         mass = (math.pi * d * d / 4 * s.length / 10 + math.pi * (d * 0.9) ** 2 * d) * 7.85 / 1000
         links[s.link].append((f"screw_{i}", "screw", mesh(screw_solid(s), 0.1, 0.5), mass))
     pack(links, assets / "arm.pack")
+    write_steps(assets / "steps.json", links)
     asm.export(str(step / "quantarm_assembly.step"))
 
     # wiring harness: 3-wire looms, spread over the links they run through

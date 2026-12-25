@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantArm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 28h12M13 28V17l9-9' stroke='%235eead4' stroke-width='4' fill='none' stroke-linecap='round'/><circle cx='23' cy='7' r='4' fill='%23fb923c'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the robot arm"></canvas>
+<header>
+  <strong class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 28h12M13 28V17l9-9" stroke="#5eead4" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="23" cy="7" r="4" fill="#fb923c"/></svg>QuantArm</strong>
+  <span id="status" role="status">loading</span>
+  <button id="stop" class="stop" title="Esc or Space">Stop</button>
+</header>
+<aside id="panel">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="talk" class="live">Talk</button>
+    <button role="tab" data-tab="watch" class="demo">Watch</button>
+    <button role="tab" data-tab="move">Move</button>
+    <button role="tab" data-tab="build">Build</button>
+    <button role="tab" data-tab="parts">Parts</button>
+  </div>
+  <section id="talk" class="live">
+    <div id="log" aria-live="polite"></div>
+    <div id="hints" class="hints"></div>
+    <form id="ask"><input id="say" autocomplete="off" placeholder="Tell the arm what to do" aria-label="Request"><button>Send</button></form>
+  </section>
+  <section id="watch" class="demo">
+    <p>Recorded in the physics simulator. Every motion was planned and driven by the real control software.</p>
+    <div id="clips"></div>
+    <p id="caption" class="cap"></p>
+  </section>
+  <section id="move">
+    <div class="row live" id="armpick"></div>
+    <div id="joints"></div>
+    <label class="slide"><span>Gripper</span><input type="range" id="grip" min="0" max="70" step="1"><output></output></label>
+    <label class="slide live"><span>Speed</span><input type="range" id="speed" min="10" max="100" step="5" value="75"><output></output></label>
+    <div class="row"><label class="check"><input type="checkbox" id="drag"> Drag the gripper in 3D</label></div>
+    <div class="row"><button data-skill="home">Home</button><button data-skill="gesture" data-args='{"kind":"wave"}' class="live">Wave</button><button id="reset" class="live">Clear fault</button></div>
+    <div class="row live" id="scenes"></div>
+    <dl id="tele" class="tele"></dl>
+    <figure id="cam" class="live" hidden><img alt="Wrist camera"><figcaption>Wrist camera</figcaption></figure>
+    <div class="row live"><button id="camon">Wrist camera</button><button id="scan">Look at the table</button></div>
+  </section>
+  <section id="build">
+    <div class="row nav"><button id="prev" aria-label="Previous step">Back</button><output id="stepno"></output><button id="next" aria-label="Next step">Next</button></div>
+    <h2 id="steptitle"></h2>
+    <p id="steptext"></p>
+    <p id="stepcheck" class="cap"></p>
+    <dl id="stepneed" class="tele"></dl>
+    <div class="row"><button id="replay">Play again</button><button id="playall">Play from here</button></div>
+  </section>
+  <section id="parts">
+    <label class="slide"><span>Explode</span><input type="range" id="explode" min="0" max="100" value="0"><output></output></label>
+    <p class="cap">Point at a part to see its name. Click to isolate it.</p>
+    <div id="partinfo"></div>
+    <div id="partlist"></div>
+  </section>
+</aside>
+<div id="tip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -48,6 +48,7 @@ class Robot:
         self.cancelled = threading.Event()
         self.on_event: Callable[[str], None] = lambda m: None
         self.pump: Callable[[str, float], None] | None = None
+        self.memory = None  # qarm.vision.WorldModel when the arm sees with its camera
 
     # ---- scene -----------------------------------------------------------------
     def objects(self) -> dict[str, Obj]:
@@ -125,6 +126,27 @@ class Robot:
 
         self.runner.wait(until=still, timeout=2.0)
 
+    def plan_tcp(self, arm: str, q):
+        return self.plan.tcp(arm, q)
+
+    def jog(self, arm: str, q) -> str | None:
+        """Stream a joint target from a slider or a 3-D handle. Returns why not, if refused."""
+        a = self.arms[arm]
+        if a.fault:
+            return f"stopped: {a.fault}"
+        if not self.busy.acquire(timeout=0.02):
+            return "busy with another task"
+        try:
+            q = np.clip(q, kin.LO, kin.HI)
+            self._sync([h["name"] for h in self.held.values()])
+            hit = self.plan.hit(arm, q)
+            if hit and self.plan.hit(arm, a.q_ref) is None:
+                return f"that pose touches {hit}"
+            a.stream(q)
+        finally:
+            self.busy.release()
+        return None
+
     # ---- grasp planning -------------------------------------------------------------
     def _grasps(self, o: Obj, arm: Arm):
         """Candidate TCP poses (p, R, opening), best first."""
@@ -197,8 +219,10 @@ class Robot:
         return arms
 
     # ---- skills -----------------------------------------------------------------------
-    def look(self):
+    def look(self, scan=False):
         """What is on the table."""
+        if scan and self.memory:
+            self.memory.refresh()
         objs = self.objects()
         rows = []
         for o in objs.values():
@@ -769,12 +793,27 @@ def sim_perception(world, noise=0.0) -> Callable[[], list[Obj]]:
     return see
 
 
-def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, visuals=True, seed=0) -> Robot:
+def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, visuals=True, seed=0, emulate=False) -> Robot:
+    """Simulated robot. emulate=True talks to it through the real servo driver and protocol."""
     from .sim import SimWorld
 
     w = SimWorld(mounts, props, visuals=visuals, seed=seed)
     w.moisture = {p.name: float(w.rng.integers(15, 80)) for p in props if p.kind == "pot"}
-    arms = [Arm(w.backends[m.name]) for m in mounts]
+    if emulate:
+        from .bus import Bus
+        from .emulator import EmuPort, auto_calibrate
+        from .hardware import HardwareArm
+
+        backs = []
+        for k, m in enumerate(mounts):
+            port = EmuPort(w, m.name, seed=k)
+            bus = Bus(port)
+            h = HardwareArm(bus, auto_calibrate(bus, port, m.name))
+            h.torque(True)
+            backs.append(h)
+    else:
+        backs = [w.backends[m.name] for m in mounts]
+    arms = [Arm(b) for b in backs]
     run = Runner(arms, w)
     r = Robot(arms, mounts, run, sim_perception(w, noise))
 

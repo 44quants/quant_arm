@@ -140,6 +140,9 @@ class Agent:
     def run(self, request: str) -> dict:
         """Carry out one user request. Returns the final text, the steps and timing."""
         self.cancel.clear()
+        if self.robot.memory and not self.robot.memory.scanned:
+            self.robot.do("look", scan=True)
+        self._trim()
         self.messages.append({"role": "user", "content": f"{request}\n\n[{self.scene()}]"})
         steps, llm_s, nudged = [], 0.0, False
         for _ in range(self.max_steps):
@@ -171,6 +174,13 @@ class Agent:
                     return dict(text="Stopped.", steps=steps, llm_s=llm_s, stopped=True)
         return dict(text="I ran out of steps.", steps=steps, llm_s=round(llm_s, 2))
 
+    def _trim(self, keep=60):
+        """Long sessions: forget old turns, always starting at a user message."""
+        if len(self.messages) > keep:
+            i = next((k for k in range(len(self.messages) - keep // 2, len(self.messages)) if self.messages[k]["role"] == "user" and "images" not in self.messages[k]), None)
+            if i:
+                self.messages = self.messages[:1] + self.messages[i:]
+
     def call(self, name: str, args: dict) -> tuple[dict, str | None]:
         allowed = {t["function"]["name"]: t["function"]["parameters"] for t in self.tools}
         if name not in allowed:
@@ -192,6 +202,8 @@ class Agent:
                 return r, None
             self.robot.runner.wait(0.2)
             return dict(ok=True, msg="picture attached"), base64.b64encode(self.camera(r["arm"])).decode()
+        if name == "look":
+            args["scan"] = True
         r = self.robot.do({"open_gripper": "open"}.get(name, name), **args)
         if name != "look" and not r["ok"]:
             r = {**r, "scene": self.scene()}

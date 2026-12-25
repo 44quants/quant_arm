@@ -15,7 +15,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from manifold3d import Manifold, Mesh
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -42,6 +41,8 @@ def load(path=ROOT / "qarm/assets/arm.pack"):
 
 
 def solid(v, f):
+    from manifold3d import Manifold, Mesh
+
     m = Mesh(np.asarray(v, np.float32), np.asarray(f, np.uint32))
     m.merge()
     return Manifold(m)
@@ -165,6 +166,8 @@ def main():
 
 
 def _cyl(d, L, p, u):
+    from manifold3d import Manifold
+
     c = Manifold.cylinder(L, d / 2, d / 2, 20)
     z = np.array(u, float)
     x = np.cross(z, [0, 1, 0] if abs(z[1]) < 0.9 else [1, 0, 0])

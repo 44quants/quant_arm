@@ -41,7 +41,7 @@ STEPS = [
       [("turret/turret", UP), ("turret/bearing_6806#0", [(0, 22, 90), (0, 22, 0)]), ("turret/bearing_6806#1", [(0, -22, 90), (0, -22, 0)])]),
     S("turret", "Two J2 servos into the turret", "Lower servos 3 and 4 between the cheeks and slide them back into their cradles. Four M2x8 each, driven from the outside of the left cheek.",
       [("turret/servo_3+pin3/horns_3", [(0, 15.1, 90), (0, 15.1, 0)]), ("turret/servo_4+pin4/horns_4", [(0, 15.1, 90), (0, 15.1, 0)])], ["turret:servo"], tools="PH1 screwdriver"),
-    S("turret", "Turret onto the base", "Feed the loom through the turret floor, seat the turret on the hub and fix it with six M4x12 in a star pattern.",
+    S("base", "Turret onto the base", "Feed the loom through the turret floor, seat the turret on the hub and fix it with six M4x12 in a star pattern.",
       [], ["turret:turret to hub"], join="turret", tools="3 mm hex", check="Turn the turret by hand through its full range: even resistance everywhere."),
     # ---- upper arm -----------------------------------------------------------------------------
     S("upper", "Two J3 servos into the upper arm", "Lay the left shell on its outer face. Press a 6806 into its pocket, lower servos 5 and 6 into their cradles and fix each with four M2x8 from the outside.",

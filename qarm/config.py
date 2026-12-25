@@ -1,0 +1,46 @@
+"""Paths, settings and the access token."""
+
+from __future__ import annotations
+
+import os
+import secrets
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+CONF = Path(os.environ.get("QARM_CONFIG", "~/.config/quantarm")).expanduser()
+DATA = Path(os.environ.get("QARM_DATA", "~/.local/share/quantarm")).expanduser()
+
+
+@dataclass
+class Config:
+    host: str = "127.0.0.1"
+    port: int = 8402
+    ollama_url: str = "http://127.0.0.1:11434"
+    model: str = "qwen3.8-256k:27b"
+    allowed_hosts: list[str] = field(default_factory=list)  # extra Host names when served on the LAN
+    cameras: dict = field(default_factory=dict)  # arm name -> V4L2 device
+    pump_port: str = ""  # serial port of an ESP32 running firmware/pump
+
+    @classmethod
+    def load(cls) -> "Config":
+        c, f = cls(), CONF / "config.toml"
+        if f.exists():
+            for k, v in tomllib.loads(f.read_text()).items():
+                if not hasattr(c, k):
+                    raise SystemExit(f"{f}: unknown setting '{k}'")
+                setattr(c, k, v)
+        return c
+
+
+def token(rotate=False) -> str:
+    f = CONF / "token"
+    if f.exists() and not rotate:
+        return f.read_text().strip()
+    CONF.mkdir(parents=True, exist_ok=True)
+    t = secrets.token_urlsafe(24)
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as h:
+        h.write(t)
+    os.chmod(f, 0o600)
+    return t
