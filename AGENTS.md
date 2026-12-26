@@ -18,6 +18,7 @@ uv run --group cad python hardware/cad/check.py     # collisions, clearances, re
 uv run --group cad python hardware/cad/check_assembly.py   # can every part and tool get in?
 uv run --group cad python hardware/cad/plates.py    # 3MF plates
 uv run python -m qarm.demo                          # docs/demo.html
+uv run python -m qarm.urdf                          # URDF for ROS, after changes to the geometry
 ```
 
 ## Where things are
@@ -33,7 +34,7 @@ uv run python -m qarm.demo                          # docs/demo.html
 | `qarm/mjcf.py`, `sim.py`, `grains.py`, `scenes.py` | simulation |
 | `qarm/vision.py`, `calibrate.py`, `faces.py` | camera |
 | `qarm/server.py`, `mcp.py`, `web/` | interfaces |
-| `hardware/cad/` | parts, assembly steps, checks, renders |
+| `hardware/cad/` | parts, assembly steps, checks, renders. `guide.py` writes docs/05-assembly.md |
 | `firmware/` | ESP32 sketches for plants and scale |
 
 ## Rules

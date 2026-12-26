@@ -232,7 +232,7 @@ function moveBeads(at, wet) {  // at(i, axis) in metres, wet(i) 0..1
   const { r, kind } = beads.userData;
   for (let i = 0; i < r.length; i++) {
     beadM.makeScale(r[i] * 1.12, r[i] * 1.12, r[i] * 1.12).setPosition(at(i, 0), at(i, 1), at(i, 2)); beads.setMatrixAt(i, beadM);
-    const w = wet(i); if (kind[i] === 2 && w < 0.05) beadC.copy(SALT); else if (w < 0.35) beadC.copy(FLOUR).lerp(DOUGH, w / 0.35); else beadC.copy(DOUGH).lerp(WET, Math.max(0, (w - 0.55) / 0.45));
+    const w = wet(i); if (kind[i] === 3) beadC.set(0x8a5526); else if (kind[i] === 2 && w < 0.05) beadC.copy(SALT); else if (w < 0.35) beadC.copy(FLOUR).lerp(DOUGH, w / 0.35); else beadC.copy(DOUGH).lerp(WET, Math.max(0, (w - 0.55) / 0.45));
     beads.setColorAt(i, beadC);
   }
   beads.instanceMatrix.needsUpdate = beads.instanceColor.needsUpdate = true;
@@ -323,7 +323,7 @@ const stopClip = () => { clip = null; $$("#clips button").forEach((b) => b.class
 function playClip(c, btn) {
   for (const k in arms) scene.remove(arms[k].root);
   arms = {}; for (const a of c.arms) arms[a.name] = new ArmView(GEO, a.pos, a.yaw);
-  cur = c.arms[0].name; setProps(c.props); setBeads(c.beads || (c.crumbs && { r: c.crumbs.map((k) => k[2]), kind: c.crumbs.map(() => 1), crumbs: c.crumbs })); if (c.beads && !c.beads.x) unpackBeads(c.beads); clip = c; clipT = 0; resetBuild();
+  cur = c.arms[0].name; setProps(c.props); setBeads(c.beads || (c.crumbs && { r: c.crumbs.map((k) => k[2]), kind: c.crumbs.map(() => 3), crumbs: c.crumbs })); if (c.beads && !c.beads.x) unpackBeads(c.beads); clip = c; clipT = 0; resetBuild();
   $$("#clips button").forEach((b) => b.classList.toggle("on", b === btn));
 }
 async function unpackBeads(b) {  // gzip of frame-to-frame differences

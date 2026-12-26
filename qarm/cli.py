@@ -73,11 +73,12 @@ def token(rotate: bool = typer.Option(False, "--rotate", help="make a new token;
 
 @app.command()
 def bench(model: list[str] = typer.Option([], help="repeat to compare models"), runs: int = 1, only: Optional[str] = None,
-          think: str = typer.Option("off", help="off, low, medium, high"), out: Path = Path("docs/data/llm_bench.json")):
+          think: str = typer.Option("off", help="off, low, medium, high"), out: Path = Path("docs/data/llm_bench.json"),
+          seed: int = typer.Option(100, help="other numbers give other camera noise and soil values")):
     """Natural-language task benchmark, judged on the physics state."""
     from .bench import main
 
-    main(model or [Config.load().model], runs, out, only, False if think == "off" else think)
+    main(model or [Config.load().model], runs, out, only, False if think == "off" else think, seed)
 
 
 @app.command()

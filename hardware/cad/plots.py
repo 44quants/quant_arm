@@ -59,7 +59,7 @@ def bench(b):
     for i, n in zip(y, names):
         x = 100 * b[n]["passed"] / b[n]["total"]
         ax.text(x + 1.2, i, f"{b[n]['passed']} / {b[n]['total']}   {b[n]['llm_s_per_call']:.1f} s per call", va="center", fontsize=9)
-    ax.set_yticks(y, names)
+    ax.set_yticks(y, [n.split(" seed=")[0] + "\nnew random layouts" if " seed=" in n else n for n in names])
     ax.tick_params(axis="y", length=0, labelcolor=INK)
     ax.set(xlim=(0, 128), xlabel="tasks done correctly [%]", title="Plain-language tasks by local model (simulated arm)", xticks=[0, 25, 50, 75, 100])
     ax.spines["left"].set_visible(False)

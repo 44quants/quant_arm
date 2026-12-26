@@ -34,13 +34,13 @@ class Baker:
         self.s = json.loads(self.path.read_text()) if self.path.exists() else {}
 
     # ---- entry point for the model, the app and the command line -----------------------------
-    def __call__(self, action: str = "status", flour_g: float = 450, room_c: float = 21):
+    def __call__(self, action: str = "status", flour_g: float = 400, room_c: float = 21):
         f = dict(start=self.start, next=self.next, status=self.status, cancel=self.cancel).get(action)
         if not f:
             return fail("action must be start, next, status or cancel")
         return f(flour_g, room_c) if action == "start" else f()
 
-    def start(self, flour_g=450, room_c=21):
+    def start(self, flour_g=400, room_c=21):
         if self.s.get("stage") not in (None, "done"):
             return fail(f"a loaf is already on its way: {self.text()}. Use cancel first")
         if not 250 <= flour_g <= 450:
@@ -201,7 +201,7 @@ class Baker:
         """A nearly empty jar can drop its last flour at once. The scale knows, so water follows the real amount."""
         got = self.s.get("in", {})
         more = got.get("flour", 0) * WATER - got.get("water", 0)
-        if more < 8:
+        if more < 0.04 * self.s["flour"]:  # 66 instead of 70 % water: nobody notices, and small pours are the least exact
             return ok("flour and water match")
         r = self._add("water", more, 3)
         if not r["ok"] and not self.robot.held:

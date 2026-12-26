@@ -72,4 +72,5 @@ Finite element analysis of the loaded parts, at peak load, material values reduc
 | `hardware/stl/` | one STL per part, turned the right way up |
 | `hardware/plates/` | 3MF plates for the H3C, one material each |
 | `hardware/step/` | STEP for changes in any CAD, plus the whole assembly |
+| `hardware/urdf/` | URDF for ROS, Isaac Sim, PyBullet |
 | `hardware/cad/` | the CadQuery source that makes all of the above |

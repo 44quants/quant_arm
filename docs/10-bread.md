@@ -25,9 +25,9 @@ One arm is enough.
 
 ## Recipe
 
-For **450 g of flour**: 315 g water, 9 g salt, 1.4 g dry yeast. You choose 250 to 450 g of flour, the arm works out the water. More does not work: a fuller flour jar is too heavy for its wrist.
+For **400 g of flour**: 280 g water, 8 g salt, 1.2 g dry yeast. You choose 250 to 450 g of flour, the arm works out the water. More does not work: a fuller flour jar is too heavy for its wrist.
 
-Fill about 100 g more flour and water into the jars than the recipe needs. The last bit slides out all at once and is hard to dose. Salt (2 %) and yeast (0.3 %) go into the small cup, and you weigh them, because a few grams are too little for this scale.
+**Always fill the jars to the same mark: about 550 g of flour and 470 g of water**, whatever the recipe. The arm takes what it needs. When a jar is nearly empty, the rest slides out all at once and is hard to dose. That is why 400 g loaves come out more exact than 450 g ones.
 
 Common no-knead recipes use 70 to 80 % water. I chose 70 % as a start. Wetter dough is easier to stir and harder to shape.
 
@@ -49,9 +49,14 @@ Your jars will have other diameters. Measure them, change `JARS` and `CUP` in `h
 
 **The scale:** bolt one end of the load cell to the base and the other end, with the spacer, to the top plate. The arrow on the cell points down. Set the four M4 screws so that there is 1 mm of air below the top plate; they protect the cell when someone leans on it. HX711: DT to D4, SCK to D5, VCC to 3V3.
 
-Flash `firmware/scale`, open a serial monitor at 115200 baud, send `T` with an empty plate, put on something you know the weight of (a full 1-litre pack of juice, say, weighed on your kitchen scale) and send `K` with its grams, for example `K 1040`.
+Flash `firmware/scale` with the Arduino IDE (board "XIAO_ESP32S3"). Then calibrate with something you have weighed on your kitchen scale, 500 to 2000 g, for example a full juice carton:
 
-In `~/.config/quantarm/config.toml`:
+```bash
+uv run qarm scale calibrate --port /dev/ttyACM2
+uv run qarm scale                                 # shows the weight, once scale_port is set
+```
+
+In `~/.config/quantarm/config.toml`, above the first `[section]`:
 
 ```toml
 scale_port = "/dev/ttyACM2"

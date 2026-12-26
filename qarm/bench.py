@@ -114,14 +114,14 @@ TASKS = [
 ]
 
 
-def run(model: str, runs=1, only: str | None = None, think: str | bool = False, noise=0.0015, log=print) -> dict:
+def run(model: str, runs=1, only: str | None = None, think: str | bool = False, noise=0.0015, log=print, seed=100) -> dict:
     rows = []
     for t in TASKS:
         if only and only not in (t.id, t.group):
             continue
         for k in range(runs):
             mounts, props = scenes.SCENES[t.scene]()
-            r = sim_robot(mounts, props, noise=noise, seed=100 + k, fills=scenes.FILLS.get(t.scene, ()))
+            r = sim_robot(mounts, props, noise=noise, seed=seed + k, fills=scenes.FILLS.get(t.scene, ()))
             tmp = tempfile.TemporaryDirectory(prefix="qarm-")
             if t.scene == "bakery":
                 r.baker = Baker(r, path=Path(tmp.name) / "bread.json", notify=lambda m: None)
@@ -150,15 +150,15 @@ def run(model: str, runs=1, only: str | None = None, think: str | bool = False, 
                 llm_s_per_call=round(sum(x["llm_s"] for x in rows) / n_llm, 2), rows=rows)
 
 
-def main(models: list[str], runs: int, out: Path, only=None, think=False):
+def main(models: list[str], runs: int, out: Path, only=None, think=False, seed=100):
     out.parent.mkdir(parents=True, exist_ok=True)
     res = json.loads(out.read_text()) if out.exists() else {}
     for m in models:
         print(f"== {m}")
-        x = run(m, runs, only, think)
+        x = run(m, runs, only, think, seed=seed)
         print(f"== {m}: {x['passed']}/{x['total']}  {x['groups']}  {x['llm_s_per_call']} s per model call")
         if not only:
-            res[m + (f" think={think}" if think else "")] = x
+            res[m + (f" think={think}" if think else "") + (f" seed={seed}" if seed != 100 else "")] = x
             out.write_text(json.dumps(res, indent=1, ensure_ascii=False))
         unload(m)
     return res

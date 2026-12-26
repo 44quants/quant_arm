@@ -338,7 +338,7 @@ def _loaf(k):
     from .bake import WATER, Baker
 
     flour = float(np.random.default_rng(k).choice([300, 350, 400, 450]))
-    r, rng = _bakery(k, 0.0015, [("flour", "flour", flour + 100), ("water", "water", flour * WATER + 100), ("salt_yeast", "salt", round(flour * 0.023))], jitter=0.006)  # filled as the guide says
+    r, rng = _bakery(k, 0.0015, [("flour", "flour", 550), ("water", "water", 470), ("salt_yeast", "salt", round(flour * 0.023))], jitter=0.006)  # filled as the guide says
     stiff = float(rng.uniform(2.5, 7.5))
     w, g_ = r.world, r.world.grains
     g_.stiff = stiff

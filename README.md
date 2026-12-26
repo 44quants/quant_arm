@@ -36,6 +36,7 @@ You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with 
 |---|---|
 | [Assembly](media/assembly.mp4) | all 31 steps |
 | [Bread](media/film_bread.mp4) | weighing, pouring, stirring |
+| [Coffee and crumbs](media/film_home.mp4) | presses a button, clears the table, wipes it |
 | [Tidying up](media/film_tidy.mp4), [electronics](media/film_board.mp4), [plants](media/film_plants.mp4) | everyday jobs |
 | [Two arms](media/film_two_arms.mp4) | carrying a beam together |
 

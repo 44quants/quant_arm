@@ -76,7 +76,7 @@ class Kitchen:
             self.memory.set_tools(self.kitchen)
         return ok(f"I will remember where the {item.label} is", x=round(c[0] * 100, 1), y=round(c[1] * 100, 1))
 
-    def bread(self, action: str = "status", flour_g: float = 450, room_c: float = 21):
+    def bread(self, action: str = "status", flour_g: float = 400, room_c: float = 21):
         """Overnight bread, step by step. See qarm.bake."""
         if self.baker is None:
             from .bake import Baker
