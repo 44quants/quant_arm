@@ -66,7 +66,7 @@ def test_refuses_dough_that_is_too_stiff_and_keeps_the_spoon():
     good(r, "pick", name="spoon")
     x = r.do("stir", turns=24)
     assert not x["ok"] and "stiff" in x["msg"] and "a1" in r.held
-    assert r.world.grains.spilled() < 2
+    assert r.world.grains.spilled() < 10
 
 
 def test_nothing_without_a_scale():

@@ -232,7 +232,14 @@ class Baker:
         r = self._hold("spoon")
         if not r["ok"]:
             return r
-        r = self.robot.do("stir", turns=turns)
+        # after help it goes on with the turns that are missing; dough also gets softer while it rests
+        left = self.s.get("turns", {}).get(str(turns), turns)
+        r = self.robot.do("stir", turns=left)
+        if not r["ok"] and r.get("turns"):
+            left -= r["turns"]
+            self.s.setdefault("turns", {})[str(turns)] = max(left, 3)
+            if left < 0.25 * turns:
+                r = ok("stirred well enough, it got too stiff for the last turns")
         if self.robot.held:
             b = self.robot.do("put_back")
             if r["ok"] and not b["ok"]:

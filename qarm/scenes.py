@@ -72,8 +72,8 @@ def bakery():
     c = lambda r, a: (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)))  # noqa: E731
     jar = lambda n, r, a, R, h, lab, m: Prop(n, "jar", (*c(r, a), h + 0.0005), (R, h), clear, m, yaw=a + 180, label=lab)  # noqa: E731
     return ONE, [
-        Prop("scale", "scale", (0.335, 0.0, 0.016), (0.088, 0.088, 0.016), green, fixed=True, label="kitchen scale"),
-        Prop("bowl", "bowl", (0.335, 0.0, 0.0775), (0.100, 0.045), steel, 0.35, label="mixing bowl"),
+        Prop("scale", "scale", (0.335, 0.0, 0.020), (0.088, 0.088, 0.020), green, fixed=True, label="kitchen scale"),
+        Prop("bowl", "bowl", (0.335, 0.0, 0.0855), (0.100, 0.045), steel, 0.35, label="mixing bowl"),
         jar("flour", 0.41, 46, 0.049, 0.088, "flour jar", 0.15),
         jar("water", 0.41, -42, 0.040, 0.065, "water jug", 0.13),
         jar("salt_yeast", 0.37, -70, 0.024, 0.040, "salt and yeast cup", 0.06),
@@ -83,6 +83,6 @@ def bakery():
     ]
 
 
-FILLS = {"bakery": [("flour", "flour", 520), ("water", "water", 390), ("salt_yeast", "salt", 11)]}
+FILLS = {"bakery": [("flour", "flour", 600), ("water", "water", 470), ("salt_yeast", "salt", 11)]}
 
 SCENES = {"workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo, "home": home, "bakery": bakery}

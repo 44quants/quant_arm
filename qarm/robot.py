@@ -25,6 +25,8 @@ from .plan import Obj, Planner
 UPRIGHT = ("pot", "tray", "jar", "bowl", "lid", "spoon")  # never put down on their side
 MAX_W = 0.064  # widest graspable width [m]
 TIP = 0.009  # fingertip beyond the TCP
+STALL = np.array([j.peak_nm for j in g.JOINTS])
+HEAVY = 0.72  # largest share of the stall torque used for holding something
 SPEEDS = {"slow": 0.35, "normal": 0.75, "fast": 1.0}
 
 
@@ -346,10 +348,17 @@ class Robot(Kitchen, Household):
         if o.info.get("grip") or float(np.prod(o.size)) > 1.5e-4:  # may be heavy: lift a little and feel the weight first
             keep, a.lim.collision = a.lim.collision, 0
             try:
-                self._back_off(a, [tp + [0, 0, 0.008]], o.name, 0.3)
+                for dz in (0.002, 0.004, 0.006, 0.009):  # the weight comes onto the arm bit by bit and is felt each time
+                    self._line(a, tp + [0, 0, dz], tR, 0.2)
+                    a.set_payload(max(self._mass(a, 0.15), 0.0))
+                    share = np.abs(a.gravity(a.q_ref)) / STALL
+                    if share.max() > HEAVY:  # the servos cut their own torque above 80 % of stall: never go near it
+                        grams = a.payload * 1000
+                        self._line(a, tp, tR, 0.2)
+                        self._release(a)
+                        return fail(f"{o.name} is too heavy for me here: {grams:.0f} g or more loads J{int(share.argmax()) + 1} to {share.max():.0%} of its limit. Take some out or bring it closer")
             finally:
                 a.lim.collision = keep
-            a.set_payload(max(self._mass(a, 0.15), 0.0))
         out = o.info.get("grip", {}).get("exit")
         if out:  # leaves its holder sideways
             out = kin.rz(o.yaw) @ np.asarray(out)

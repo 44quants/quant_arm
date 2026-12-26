@@ -43,10 +43,10 @@ def keyed(x0=-19.0, x1=14.0):
     return b
 
 
-def handle(od, keyed_grip=True, height=20.0):
+def handle(od, keyed_grip=True, height=16.0):
     """Clamp ring for a jar, with the grip in front. Block centre is 27 mm from the jar wall as in the simulation."""
     r = od / 2 + 0.3
-    ring = tube(2 * r + 9, 2 * r, height, (0, 0, -height / 2))
+    ring = tube(2 * r + 7, 2 * r, height, (0, 0, -height / 2))
     ring = ring.union(box(-r - 14, -r - 1, -8, 8, -height / 2, height / 2)).cut(box(-r - 20, -r + 3, -1.5, 1.5, -40, 40))
     ring = ring.cut(cyl(4.4, 40, (-r - 9, -20, 0), (0, 1, 0))).cut(cyl(8.2, 10, (-r - 9, 5.0, 0), (0, 1, 0)))
     b = keyed() if keyed_grip else box(-11, 11, -9, 9, -H, H).edges("|Z").fillet(2)
@@ -55,9 +55,9 @@ def handle(od, keyed_grip=True, height=20.0):
     return ring.union(web).union(b).cut(cyl(2 * r, 200, (0, 0, -100)))
 
 
-add("jar_grip_flour", handle(JARS["flour"]), CF, COPPER, infill=0.5, walls=5, note="flour jar, outer diameter 105 mm; M4x20 bolt and nut, thin rubber strip inside")
-add("jar_grip_water", handle(JARS["water"]), CF, COPPER, infill=0.5, walls=5, note="water jug, outer diameter 87 mm; M4x20 bolt and nut")
-add("cup_grip", handle(CUP, False, 14), CF, COPPER, infill=0.6, walls=5, note="small steel cup for salt and yeast, outer diameter 54 mm")
+add("jar_grip_flour", handle(JARS["flour"]), CF, COPPER, infill=0.2, walls=3, note="flour jar, outer diameter 105 mm; M4x20 bolt and nut, thin rubber strip inside")
+add("jar_grip_water", handle(JARS["water"]), CF, COPPER, infill=0.2, walls=3, note="water jug, outer diameter 87 mm; M4x20 bolt and nut")
+add("cup_grip", handle(CUP, False, 14), CF, COPPER, infill=0.2, walls=3, note="small steel cup for salt and yeast, outer diameter 54 mm")
 
 
 def spoon_grip():
@@ -68,7 +68,7 @@ def spoon_grip():
     return b
 
 
-add("spoon_grip", spoon_grip(), CF, COPPER, infill=1.0, walls=6, note="two M3x10 screws clamp a spoon handle of 8 to 11 mm; spoon end 200 mm below the top of the grip")
+add("spoon_grip", spoon_grip(), CF, COPPER, infill=0.4, walls=4, note="two M3x10 screws clamp a spoon handle of 8 to 11 mm; spoon end 200 mm below the top of the grip")
 
 
 def stand():
@@ -112,7 +112,7 @@ def scale_base():
 
 def scale_top():
     p = box(-88, 88, -88, 88, 0, 5).edges("|Z").fillet(10)
-    p = p.union(box(26, 49, -14, 14, -3, 0.1)).cut(slots(0, -10)[1]).cut(box(27, 47, -6.5, 6.5, 2.6, 10))
+    p = p.cut(slots(0, -10)[1]).cut(box(27, 47, -6.5, 6.5, 2.6, 10))
     for a in (45, 135, 225, 315):
         c = 107.5 * math.cos(math.radians(a)), 107.5 * math.sin(math.radians(a))
         p = p.union(cyl(6, 14, (*c, 4.9)))
@@ -120,5 +120,6 @@ def scale_top():
 
 
 add("scale_base", scale_base(), PG, BLACK, infill=0.5, walls=4, note="M6x12 countersunk through the slot into the beam; four M4x16 screws set 1 mm of free travel")
-add("scale_top", scale_top(), CF, GREEN, infill=0.6, walls=5, print_rot=(180, 0, 0), supports="tree", note="four pins centre a 20 cm steel bowl")
-add("scale_foot", cyl(16, 4), TP, "rubber", qty=4, infill=1.0)
+add("scale_top", scale_top(), CF, GREEN, infill=0.6, walls=5, note="four pins centre a 20 cm steel bowl")
+add("scale_spacer", box(26, 49, -14, 14, 0, 3).cut(slots(0, -10)[1]), PG, BLACK, infill=1.0, note="between beam and top plate, so that only the end of the beam carries")
+add("scale_foot", cyl(16, 2), TP, "rubber", qty=4, infill=1.0)

@@ -359,7 +359,7 @@ class Kitchen:
                 over = 9.0 if crawl > 25 else over + dt if f > 1.35 * STIR_LIMIT and speed < 0.03 else max(over - dt, 0.0)
                 if over > 2.0 or f > 2.6 * STIR_LIMIT:
                     a.hold()
-                    return fail(f"the dough is too stiff to stir ({f:.0f} N); add water or let it rest 15 minutes", force_n=round(f, 1))
+                    return fail(f"the dough is too stiff to stir ({f:.0f} N); add water or let it rest 15 minutes", force_n=round(f, 1), turns=round(k / n * 3, 1))
                 k += speed * dt / max(float(step_m[int(k) % n]), 1e-5)
                 i = int(k) % n
                 a.stream(path[i] + (path[i + 1] - path[i]) * (k - int(k)))
