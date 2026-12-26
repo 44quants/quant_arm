@@ -28,8 +28,8 @@ TAIL = """## Wiring
 
 ![Wiring](wiring.svg)
 
-1. Fit fuse holder, relay, STOP and START into the printed power box. The box must be plain PETG: carbon fibre conducts.
-2. Cut the plug off the power brick. **Measure with a multimeter which wire is plus**, with the brick unplugged while you work on the wires.
+1. Fit fuse holder, relay, STOP and START into the printed power box. STOP goes through the lid, START into the side. Leave the relay on the narrow side next to the cable entry. The box must be plain PETG: carbon fibre conducts.
+2. Cut the plug off the power brick, push the cable through the 8 mm hole and tie a knot or a zip tie on the inside, so that nobody can pull it out. **Measure with a multimeter which wire is plus**, with the brick unplugged while you work on the wires.
 3. Plus goes through the fuse and the relay contact to one lever connector. Minus goes to a second one directly. Use 1.5 mm² wire up to this point.
 4. The adapter gets its power from these two connectors through the DC plug.
 5. Take two servo leads, plug each into one of the two servo ports of the adapter, and cut the **red and the black** wire of each, 5 cm from the adapter. Leave the third wire, the signal, whole. The servo side of red goes to the plus connector, the servo side of black to the minus connector. Insulate the two short ends at the adapter. These are lead A and lead B. The adapter now only carries the signal and never the current of the arm.

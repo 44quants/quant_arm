@@ -1674,11 +1674,11 @@
    "extra": true,
    "qty": 1,
    "material": "PETG",
-   "mass_g": 132.0,
+   "mass_g": 160.8,
    "size_mm": [
     120.0,
     84.0,
-    58.0
+    74.0
    ],
    "walls": 4,
    "infill": 0.25,
@@ -1878,7 +1878,7 @@
    "extra": true,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 89.6,
+   "mass_g": 89.1,
    "size_mm": [
     64.0,
     60.0,

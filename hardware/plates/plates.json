@@ -1,0 +1,183 @@
+[
+ {
+  "name": "0-test_paht-cf",
+  "material": "PAHT-CF",
+  "parts": {
+   "gear_test": 2
+  },
+  "grams": 11
+ },
+ {
+  "name": "0-test_petg-cf",
+  "material": "PETG-CF",
+  "parts": {
+   "fit_coupon": 1,
+   "fit_journal": 1,
+   "gear_test_plate": 1
+  },
+  "grams": 56
+ },
+ {
+  "name": "1-arm_paht-cf",
+  "material": "PAHT-CF",
+  "parts": {
+   "bull_47": 1,
+   "j1_hub": 1,
+   "bull_38": 1,
+   "j1_pinion": 2,
+   "pinion_16": 1,
+   "pinion_20": 4,
+   "rack": 2
+  },
+  "grams": 203
+ },
+ {
+  "name": "1-arm_petg-cf_1",
+  "material": "PETG-CF",
+  "parts": {
+   "base_body": 1,
+   "upper_left": 1,
+   "elbow_cover": 1,
+   "j1_retainer": 1
+  },
+  "grams": 471
+ },
+ {
+  "name": "1-arm_petg-cf_2",
+  "material": "PETG-CF",
+  "parts": {
+   "base_cover": 1,
+   "upper_right": 1,
+   "shoulder_cover": 1,
+   "nose_cap": 1
+  },
+  "grams": 217
+ },
+ {
+  "name": "1-arm_petg-cf_3",
+  "material": "PETG-CF",
+  "parts": {
+   "j1_race_clamp": 1,
+   "turret": 1,
+   "j1_race_spacer": 1,
+   "fore_left": 1,
+   "fore_right": 1,
+   "shoulder_cap": 1,
+   "gripper_body": 1,
+   "wrist_box": 1,
+   "fore_nose": 1,
+   "elbow_cap": 1,
+   "wrist_yoke": 1,
+   "nose_spacer": 1,
+   "tool_plate": 1,
+   "camera_mount": 1
+  },
+  "grams": 502
+ },
+ {
+  "name": "1-arm_petg-cf_4",
+  "material": "PETG-CF",
+  "parts": {
+   "gripper_bed": 1,
+   "gripper_cover": 1,
+   "stub_left": 2,
+   "stub_right": 2,
+   "finger": 2
+  },
+  "grams": 102
+ },
+ {
+  "name": "1-arm_tpu",
+  "material": "TPU 95A",
+  "parts": {
+   "finger_pad": 2
+  },
+  "grams": 3
+ },
+ {
+  "name": "2-extras_petg",
+  "material": "PETG",
+  "parts": {
+   "tray": 1,
+   "power_box": 1,
+   "power_lid": 1,
+   "tool_water": 1,
+   "pcb_rest": 1,
+   "cable_clip": 6
+  },
+  "grams": 350
+ },
+ {
+  "name": "2-extras_petg-cf",
+  "material": "PETG-CF",
+  "parts": {
+   "desk_clamp": 2,
+   "tool_blank": 1,
+   "tool_pen": 1
+  },
+  "grams": 164
+ },
+ {
+  "name": "2-extras_tpu",
+  "material": "TPU 95A",
+  "parts": {
+   "clamp_foot": 2
+  },
+  "grams": 6
+ },
+ {
+  "name": "3-bread_petg_1",
+  "material": "PETG",
+  "parts": {
+   "bowl_cover": 1,
+   "scale_spacer": 1
+  },
+  "grams": 148
+ },
+ {
+  "name": "3-bread_petg_2",
+  "material": "PETG",
+  "parts": {
+   "scale_base": 1
+  },
+  "grams": 118
+ },
+ {
+  "name": "3-bread_petg-cf_1",
+  "material": "PETG-CF",
+  "parts": {
+   "scale_top": 1,
+   "jar_grip_water": 1,
+   "cup_grip": 1,
+   "spoon_stand": 1,
+   "spoon_grip": 1,
+   "cover_knob": 1
+  },
+  "grams": 382
+ },
+ {
+  "name": "3-bread_petg-cf_2",
+  "material": "PETG-CF",
+  "parts": {
+   "jar_grip_flour": 1
+  },
+  "grams": 46
+ },
+ {
+  "name": "3-bread_tpu",
+  "material": "TPU 95A",
+  "parts": {
+   "scale_foot": 4
+  },
+  "grams": 2
+ },
+ {
+  "name": "4-two-arms_petg-cf",
+  "material": "PETG-CF",
+  "parts": {
+   "duo_rail_a": 2,
+   "duo_rail_b": 2
+  },
+  "grams": 198
+ }
+]

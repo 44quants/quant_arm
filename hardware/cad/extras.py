@@ -89,14 +89,14 @@ add("duo_rail_b", duo(1), CF, BLACK, qty=2, infill=0.5, walls=5)
 
 
 # ---- power and emergency stop --------------------------------------------------------------
-def pbox():
-    b = box(-60, 60, -42, 42, 0, 58).edges("|Z").fillet(6)
-    b = b.cut(box(-57, 57, -39, 39, 3, 60).edges("|Z").fillet(3.5))
+def pbox(h=74):  # the stop button with its contact block needs about 60 mm below the lid
+    b = box(-60, 60, -42, 42, 0, h).edges("|Z").fillet(6)
+    b = b.cut(box(-57, 57, -39, 39, 3, h + 2).edges("|Z").fillet(3.5))
     for x in (-52, 52):
         for y in (-34, 34):
-            b = b.union(cyl(9, 55, (x, y, 2.9)).intersect(box(-60, 60, -42, 42, 0, 58).edges("|Z").fillet(6))).cut(cyl(4.1, 9, (x, y, 50)))
+            b = b.union(cyl(9, h - 3, (x, y, 2.9)).intersect(box(-60, 60, -42, 42, 0, h).edges("|Z").fillet(6))).cut(cyl(4.1, 9, (x, y, h - 8)))
     b = b.cut(cyl(8.2, 10, (-63, 14, 20), (1, 0, 0))).cut(cyl(12.4, 10, (55, 0, 20), (1, 0, 0)))  # DC jack in, cable gland out
-    b = b.cut(cyl(16.2, 10, (0, -45, 32), (0, 1, 0)))  # start button
+    b = b.cut(cyl(12.3, 10, (36, -45, 46), (0, 1, 0)))  # start button, beside the body of the stop button
     for x in (-45, -40, -35, 35, 40, 45):
         b = b.cut(box(x - 1.2, x + 1.2, 35, 50, 14, 40))
     return b
