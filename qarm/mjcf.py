@@ -214,7 +214,7 @@ def solids_of(p: Prop) -> list | None:
     if p.kind == "rack":  # spoon stand: foot, post, two prongs that carry the grip block
         hx, hy, hz = p.size
         return [((0, 0, -hz + 0.005), (hx, hy, 0.005)), ((hx - 0.006, 0, 0), (0.006, 0.02, hz)),
-                ((-0.002, 0.0105, hz - 0.004), (hx - 0.010, 0.0035, 0.004)), ((-0.002, -0.0105, hz - 0.004), (hx - 0.010, 0.0035, 0.004))]
+                ((-0.002, 0.014, hz - 0.004), (hx - 0.010, 0.003, 0.004)), ((-0.002, -0.014, hz - 0.004), (hx - 0.010, 0.003, 0.004))]  # 22 mm slot: room for being a few mm off
     return None
 
 
@@ -263,6 +263,7 @@ def prop_xml(p: Prop) -> str:
     elif p.kind == "spoon":  # size = (half width, half width, half length)
         h = p.size[2]
         o += _block(p.name, (0, 0, h - GRIP[2]), 1)
+        o += f'<geom class="prop" type="box" size="0.014 0.017 0.002" pos="-0.002 0 {h - 2 * GRIP[2] + 0.002}" rgba="0.95 0.45 0.1 1" mass="0.004" {fr}/>'
         o += f'<geom class="prop" type="capsule" fromto="0 0 {h - 2 * GRIP[2]} 0 0 {-h + 0.02}" size="0.004" rgba="{p.rgba}" mass="0.02"/>'
         o += f'<geom class="prop" type="ellipsoid" size="0.016 0.016 0.018" pos="0 0 {-h + 0.018}" rgba="{p.rgba}" mass="0.02"/>'
     elif p.kind == "lid":  # size = (radius, half thickness)

@@ -83,6 +83,6 @@ def bakery():
     ]
 
 
-FILLS = {"bakery": [("flour", "flour", 600), ("water", "water", 470), ("salt_yeast", "salt", 11)]}
+FILLS = {"bakery": [("flour", "flour", 550), ("water", "water", 470), ("salt_yeast", "salt", 11)]}
 
 SCENES = {"workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo, "home": home, "bakery": bakery}

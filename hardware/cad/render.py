@@ -166,6 +166,9 @@ def prop(p):
             add("box", (0.04, 0.035, 0.016), (s[0] - 0.04, 0, s[2] + 0.016), MAT["metal"])
             for i in range(8):
                 add("box", (0.008, 0.005, 0.005), (-s[0] + 0.05, -s[1] + 0.04 + i * 0.038, s[2] + 0.005), MAT["metal"])
+    elif k == "button":
+        add("box", (s[0], s[1], s[2] - 0.03), (0, 0, -0.03))
+        add("cyl", (0.11, 0.11, 0.03), (0, 0, s[2] - 0.03), MAT["accent"])
     elif k == "cylinder":
         add("cyl", (s[0], s[0], s[1]))
     elif k == "sphere":
@@ -246,6 +249,7 @@ def kitchen(k, s, add, m, root):
         h = s[2]
         wood = material("wood", (0.50, 0.29, 0.13), 0.5)
         block(0, h - 0.24, 1)
+        add("box", (0.14, 0.17, 0.02), (-0.02, 0, h - 0.46), grip)
         add("cyl", (0.04, 0.04, h - 0.33), (0, 0, -0.15), wood)
         add("ball", (0.16, 0.16, 0.18), (0, 0, -h + 0.18), wood)
     elif k == "lid":
@@ -256,7 +260,7 @@ def kitchen(k, s, add, m, root):
         add("box", (x, y, 0.05), (0, 0, -z + 0.05))
         add("box", (0.06, 0.2, z), (x - 0.06, 0, 0))
         for e in (1, -1):
-            add("box", (x - 0.1, 0.035, 0.04), (-0.02, e * 0.105, z - 0.04))
+            add("box", (x - 0.1, 0.03, 0.04), (-0.02, e * 0.14, z - 0.04))
     elif k == "scale":
         x, y, z = s
         add("box", (x * 0.8, y * 0.8, z - 0.08), (0, 0, -0.08), MAT["dark"])
@@ -453,6 +457,12 @@ if MODE == "hero":
     studio((0.86, -0.98, 0.62), (0.135, -0.02, 0.195), 62, (2400, 1600), 384)
     sc.camera.data.dof.aperture_fstop = 5.0
     still()
+elif MODE == "middle":  # the pose for the first calibration
+    a = Arm()
+    a.set([math.radians(x) for x in (0, 17.5, 65, 0, 10, 0)], 0.045)
+    studio((0.62, -1.20, 0.42), (0.17, 0, 0.19), 60, (1600, 1100), 160)
+    sc.camera.data.dof.use_dof = False
+    still()
 elif MODE == "explode":
     a = Arm()
     a.set([0] * 6, 0.02)
@@ -495,6 +505,15 @@ elif MODE == "film":
             for k in f.keyframe_points:
                 k.interpolation = "LINEAR"
     duo = len(c["arms"]) > 1
+    if c.get("crumbs"):
+        m = material("crumb", (0.36, 0.17, 0.05), 0.9)
+        for x, y, r, gone in c["crumbs"]:
+            bpy.ops.mesh.primitive_ico_sphere_add(radius=r * S * 1.12, subdivisions=1, location=(x * S, y * S, r * S * 0.7), rotation=(x * 900, y * 700, 0))
+            o = bpy.context.object
+            o.data.materials.append(m)
+            for f, h in ((0, False), (gone, True)) if gone < c["n"] else ():
+                o.hide_render = h
+                o.keyframe_insert("hide_render", frame=f)
     cam = studio((1.35, -0.66, 0.60) if duo else (1.02, -0.70, 0.50), (0.13, 0, 0.12) if duo else (0.15, 0.0, 0.13), 46 if duo else 48, (1280, 720), 40)
     cam.data.dof.aperture_fstop = 2.0
     sc.frame_start, sc.frame_end = 0, c["n"] - 1
@@ -506,7 +525,7 @@ elif MODE == "film":
     t = Vector((0.19, -0.02, 0.135) if c.get("beads") else (0.13, 0, 0.12)) * S
     if c.get("beads"):
         cam.location = t + Vector((0.80, -0.62, 0.50)) * S
-    r0 = cam.location - t
+    r0 = (cam.location - t) * (1.22 if c.get("crumbs") else 1)
     for f, deg in ((0, -9), (c["n"] - 1, 9)):
         cam.location = t + Matrix.Rotation(math.radians(deg), 3, "Z") @ r0
         cam.rotation_euler = (t - cam.location).to_track_quat("-Z", "Y").to_euler()

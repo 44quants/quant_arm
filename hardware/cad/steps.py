@@ -34,7 +34,7 @@ STEPS = [
     S("base", "J1 hub", "Grease the teeth, lower the hub through both bearings until its gear meshes with both pinions, then clamp it from below with the retainer ring and four M3x10.",
       [("turret/j1_hub", UP), ("turret/j1_retainer", DOWN)], ["turret:J1 retainer"], tools="2.5 mm hex, PTFE or silicone grease",
       check="The hub turns smoothly with no up-and-down play."),
-    S("base", "Electronics and cover", "Slide the servo adapter board onto its rails, connect servo 1 and 2, pull the loom for the rest of the arm up through the hub, and close the cover with six M3x8.",
+    S("base", "Electronics and cover", "Fix the servo adapter board on its two rails with zip ties and lay the lever connectors beside it. Lead A goes to servo 1, on to servo 2, then up through the hub to servo 3. Lead B goes straight up through the hub to servo 5. See Wiring. Close the cover with six M3x8.",
       [("base/base_cover", UP)], ["base:cover"], tools="2.5 mm hex"),
     # ---- turret ------------------------------------------------------------------------------
     S("turret", "Shoulder bearings", "Press one 6806 bearing into each cheek of the turret from the inside.",

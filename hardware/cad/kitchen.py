@@ -76,7 +76,7 @@ def stand():
     s = box(-x, x, -y, y, 0, 8).edges("|Z").fillet(5).union(box(x - 14, x, -20, 20, 7.9, z).edges("|Z").fillet(3))
     s = s.union(prism_y([(x - 13, 7.9), (x - 34, 7.9), (x - 13, 40)], -4, 4))
     for k in (1, -1):
-        y0, y1 = sorted((k * 7.0, k * 14.0))
+        y0, y1 = sorted((k * 11.0, k * 17.0))
         s = s.union(prism_y([(x - 8, z - 30), (x - 8, z), (-x + 8, z), (-x + 8, z - 7), (x - 18, z - 9)], y0, y1))
         s = s.cut(cyl(5.4, 20, (-20, k * 21, -1))).cut(cyl(5.4, 20, (12, k * 24, -1)))
     return s

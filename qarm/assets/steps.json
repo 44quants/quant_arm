@@ -218,7 +218,7 @@
  },
  {
   "title": "Electronics and cover",
-  "text": "Slide the servo adapter board onto its rails, connect servo 1 and 2, pull the loom for the rest of the arm up through the hub, and close the cover with six M3x8.",
+  "text": "Fix the servo adapter board on its two rails with zip ties and lay the lever connectors beside it. Lead A goes to servo 1, on to servo 2, then up through the hub to servo 3. Lead B goes straight up through the hub to servo 5. See Wiring. Close the cover with six M3x8.",
   "tools": "2.5 mm hex",
   "check": "",
   "sub": "base",

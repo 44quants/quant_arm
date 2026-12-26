@@ -30,7 +30,7 @@ HINTS = {
     "cubes": ["Sort: red and yellow into the bin, the rest into the tray", "Build a tower of three", "Swap the red and the blue cube"],
     "plants": ["Water the plant that needs it most", "Move the mint to x=36 y=10"],
     "bakery": ["Start a loaf of bread with 400 g of flour", "Pour 100 g of water into the bowl", "How is the bread doing?"],
-    "home": ["Wipe the table between x=22 y=-15 and x=38 y=15, things in the way go to the tray", "Press the coffee machine button and remind me in 1 minute to take the coffee"],
+    "home": ["I spilled crumbs where the remote and the pill box lie. Put them into the tray and wipe there", "Press the coffee machine button and remind me in 1 minute to take the coffee"],
     "duo": ["Carry the beam 7 cm forward together", "Pass the marker to the other arm and put it in the right tray", "Red cube left tray, blue cube right tray"],
 }
 

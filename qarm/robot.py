@@ -26,7 +26,7 @@ UPRIGHT = ("pot", "tray", "jar", "bowl", "lid", "spoon")  # never put down on th
 MAX_W = 0.064  # widest graspable width [m]
 TIP = 0.009  # fingertip beyond the TCP
 STALL = np.array([j.peak_nm for j in g.JOINTS])
-HEAVY = 0.72  # largest share of the stall torque used for holding something
+HEAVY = 0.75  # largest share of the stall torque used for holding something
 SPEEDS = {"slow": 0.35, "normal": 0.75, "fast": 1.0}
 
 
@@ -400,7 +400,7 @@ class Robot(Kitchen, Household):
                 if o.name != h["name"] and not o.held_by:
                     gap = np.hypot(o.pos[0] - x / 100, o.pos[1] - y / 100) - half * 0.8 - min(o.size[:2]) / 2
                     if gap < 0:
-                        return fail(f"({x:.0f}, {y:.0f}) is occupied by {o.name}. {self._suggest(a, x / 100, y / 100, half, objs, h['name'])}")
+                        return fail(f"({x:.0f}, {y:.0f}) is occupied by {o.name}. {self._suggest(a, x / 100, y / 100, half, objs, h['name'])}. To use exactly this place, put {h['name']} down there first, move {o.name} away, then come back")
             where = f"at ({x:.0f}, {y:.0f})"
         self._sync([h["name"]])
         why, room = "out of reach", target is None
@@ -421,8 +421,12 @@ class Robot(Kitchen, Household):
                     Rt = T @ Ro
                     poses.append((Rt, np.array([sum(abs(Rt[i, n]) * s[n] / 2 for n in range(3)) for i in range(3)])))
         # first the best spots for every way to hold it, then some spread over the rest of the tray
-        rounds = [(P, wave) for wave in ((slice(0, 4), slice(4, None, 7)) if target is not None and target.kind == "tray" else (slice(0, 4),)) for P in poses]
-        for (Ro, half), wave in rounds:
+        tray = target is not None and target.kind == "tray"
+        rounds = [(P, wave, 0.0) for wave in ((slice(0, 4), slice(4, None, 7)) if tray else (slice(0, 4),)) for P in poses]
+        if tray and not any(o.info.get("fragile") for o in objs.values() if o.name == h["name"]) and h["kind"] != "pot":
+            # no room for the fingers beside the other things: let it drop the last 2 or 3.5 cm
+            rounds += [(P, slice(0, None, 5), drop) for drop in (0.02, 0.035) for P in poses[:8]]
+        for (Ro, half), wave, drop in rounds:
             if target is None:
                 spots = [(x / 100, y / 100, 0.0)]
             else:
@@ -433,7 +437,7 @@ class Robot(Kitchen, Household):
                 continue
             c = R1 @ h["p"]
             for tx, ty, support in spots[wave][:4]:
-                p1 = np.array([tx - c[0], ty - c[1], support + half[2] - c[2] + 0.004])
+                p1 = np.array([tx - c[0], ty - c[1], support + half[2] - c[2] + 0.004 + drop])
                 if target is None or target.kind == "tray":  # fingers may reach below a thin object
                     p1[2] = max(p1[2], support + 0.003 - TIP * R1[2, 2])
                 if p1[2] + TIP * R1[2, 2] < -0.001:

@@ -21,6 +21,9 @@ P = lambda n, **k: ("pick", dict(name=n, **k))  # noqa: E731
 D = lambda **k: ("place", k)  # noqa: E731
 CLIPS = [
     ("Bake bread", "bakery", [("", ("bread", dict(action="start", flour_g=450)))]),
+    ("Coffee and crumbs", "home", [("Press the coffee machine button, gently: it stops at 4 N", ("press", dict(name="coffee_button"))), ("There are crumbs on the table. First, clear the area", P("remote")), ("", D(on="tray")),
+                                  ("", P("pill_box")), ("", D(on="tray")), ("Then fetch the sponge", P("sponge")), ("Wiping, pressed down with about 3 N", ("wipe", dict(x1=20, y1=-13, x2=34, y2=9))),
+                                  ("", D(x=20, y=23)), ("", ("home", {}))]),
     ("Tidy the desk", "workshop", [("Someone asks: put the red cube and the tomato in the tray, gently", P("red_cube")), ("Down until it touches, then let go", D(on="tray")),
                                   ("The tomato gets 6 N instead of 22 N", P("tomato", force=6.0)), ("", D(on="tray")), ("Done", ("home", {}))]),
     ("Handle a circuit board", "workshop", [("Gripped where the board overhangs its stand", P("sensor_board")), ("The person can take it: it lets go when they pull", ("give_demo", {})), ("", D(on="pcb_stand")), ("", ("home", {}))]),
@@ -31,6 +34,26 @@ CLIPS = [
     ("Bump into it", "bump", [("A post is in the way that the camera did not see", ("move", dict(x=24, y=16, z=12))), ("The arm feels the contact and stops", ("move", dict(x=24, y=-16, z=12))), ("", ("wait", {}))]),
     ("Push it around", "push", [("Hand guiding: the motors carry only the arm's own weight", ("push", {})), ("It stays where you leave it", ("wait", {}))]),
 ]
+
+
+def crumbs(track, props, n=160):
+    """Decoration for the wiping clip: crumbs on the table and the frame in which the sponge picks up each one."""
+    size = next(p.size for p in props if p.name == "sponge")
+    rng = np.random.default_rng(4)
+    v = np.array(track) / 1e4
+    yaw = 2 * np.arctan2(v[:, 6], v[:, 3])
+    low = v[:, 2] < size[2] + 0.004
+    low[: int(np.argmax(~low))] = False  # not while it still waits at its place
+    out = []
+    while len(out) < n:
+        x, y = rng.uniform(0.215, 0.325), rng.normal(-0.02, 0.05)
+        if not -0.115 < y < 0.075 or any(abs(x - p.pos[0]) < 0.035 and abs(y - p.pos[1]) < 0.045 for p in props if p.name in ("remote", "pill_box")):
+            continue
+        dx, dy = x - v[:, 0], y - v[:, 1]
+        u, w = np.cos(yaw) * dx + np.sin(yaw) * dy, np.cos(yaw) * dy - np.sin(yaw) * dx
+        on = np.flatnonzero(low & (abs(u) < size[0]) & (abs(w) < size[1]))
+        out.append([round(x, 4), round(y, 4), round(float(rng.uniform(0.0007, 0.0019)), 4), int(on[0]) if len(on) else 10**6])
+    return out
 
 
 def record(title, scene, steps):
@@ -81,10 +104,11 @@ def record(title, scene, steps):
                 raise RuntimeError(f"{title}: {x['msg']}")
             r.runner.wait(0.25)
     n = len(next(iter(tr.values())))
+    crumb = crumbs(tr["prop:sponge"], props) if "prop:sponge" in tr else None
     for k, v in tr.items():  # things that never move need one frame only
         if k.startswith("prop:") and np.ptp(np.array(v), axis=0).max() < 3:
             tr[k] = v[:1]
-    return dict(title=title, fps=FPS, n=n, captions=caps, tracks=tr, arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in mounts],
+    return dict(title=title, fps=FPS, n=n, captions=caps, tracks=tr, crumbs=crumb, arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in mounts],
                 props=[dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in props])
 
 

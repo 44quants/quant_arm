@@ -207,12 +207,12 @@ function kitchen(p, add, cyl, mat) {
     for (const z of [-0.02, 0.02]) bx(0.010, 0.009, 0.004, grip, s[0] + W + 0.009, 0, z);
   } else if (p.kind === "bowl") { const m = MAT.metal.clone(); m.side = THREE.DoubleSide; cup(s[0], s[1], m); }
   else if (p.kind === "spoon") {
-    const h = s[2]; block(0, h - 0.024, 1); add(cyl(0.004, 2 * h - 0.066), mat, 0, 0, -0.015);
+    const h = s[2]; block(0, h - 0.024, 1); bx(0.014, 0.017, 0.002, grip, -0.002, 0, h - 0.046); add(cyl(0.004, 2 * h - 0.066), mat, 0, 0, -0.015);
     add(new THREE.SphereGeometry(1, 28, 18), mat, 0, 0, -h + 0.018).scale.set(0.016, 0.016, 0.018);
   } else if (p.kind === "lid") { add(cyl(s[0], 2 * s[1])); bx(0.009, 0.009, 0.024, grip, 0, 0, s[1] + 0.023); }
   else if (p.kind === "rack") {
     const [x, y, z] = s; bx(x, y, 0.005, mat, 0, 0, -z + 0.005); bx(0.006, 0.02, z, mat, x - 0.006, 0, 0);
-    for (const k of [1, -1]) bx(x - 0.01, 0.0035, 0.004, mat, -0.002, k * 0.0105, z - 0.004);
+    for (const k of [1, -1]) bx(x - 0.01, 0.003, 0.004, mat, -0.002, k * 0.014, z - 0.004);
   } else if (p.kind === "scale") {
     const [x, y, z] = s; bx(x * 0.8, y * 0.8, z - 0.008, MAT.dark, 0, 0, -0.008); bx(x, y, 0.006, mat, 0, 0, z - 0.006);
     for (const a of [45, 135, 225, 315]) add(cyl(0.003, 0.014), mat, 0.1075 * Math.cos(a * Math.PI / 180), 0.1075 * Math.sin(a * Math.PI / 180), z + 0.005);
@@ -323,7 +323,7 @@ const stopClip = () => { clip = null; $$("#clips button").forEach((b) => b.class
 function playClip(c, btn) {
   for (const k in arms) scene.remove(arms[k].root);
   arms = {}; for (const a of c.arms) arms[a.name] = new ArmView(GEO, a.pos, a.yaw);
-  cur = c.arms[0].name; setProps(c.props); setBeads(c.beads); if (c.beads && !c.beads.x) unpackBeads(c.beads); clip = c; clipT = 0; resetBuild();
+  cur = c.arms[0].name; setProps(c.props); setBeads(c.beads || (c.crumbs && { r: c.crumbs.map((k) => k[2]), kind: c.crumbs.map(() => 1), crumbs: c.crumbs })); if (c.beads && !c.beads.x) unpackBeads(c.beads); clip = c; clipT = 0; resetBuild();
   $$("#clips button").forEach((b) => b.classList.toggle("on", b === btn));
 }
 async function unpackBeads(b) {  // gzip of frame-to-frame differences
@@ -344,6 +344,7 @@ function tickClip(dt) {
     const n = B.r.length, g = Math.min(f / B.every, B.frames - 1), a = Math.floor(g), b = Math.min(a + 1, B.frames - 1), v = g - a;
     moveBeads((k, d) => (B.x[(a * n + k) * 3 + d] * (1 - v) + B.x[(b * n + k) * 3 + d] * v) / 4000, (k) => B.w[a * n + k] / 255);
   }
+  if (clip.crumbs && beads?.userData.crumbs === clip.crumbs) moveBeads((k, d) => { const q = clip.crumbs[k]; return d === 2 ? (f < q[3] ? q[2] * 0.6 : -1) : q[d]; }, () => 1);
   const cap = clip.captions.filter((c) => c[0] <= clipT).pop(); $("#caption").textContent = cap ? cap[1] : "";
 }
 const c_len = (c) => c.n / c.fps;

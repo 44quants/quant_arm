@@ -60,7 +60,7 @@ class Household:
         if not 0 < minutes <= 7 * 24 * 60:
             return fail("minutes must be more than 0 and at most a week")
         self.reminders.add(minutes, text)
-        return ok(f"I will remind you in {minutes:.0f} minutes: {text}")
+        return ok(f"I will remind you in {minutes:g} minute{'' if minutes == 1 else 's'}: {text}")
 
     # ---- wiping -------------------------------------------------------------------------
     def wipe(self, x1: float, y1: float, x2: float, y2: float, arm: str | None = None):

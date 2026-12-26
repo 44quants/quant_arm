@@ -76,7 +76,7 @@ class Kitchen:
             self.memory.set_tools(self.kitchen)
         return ok(f"I will remember where the {item.label} is", x=round(c[0] * 100, 1), y=round(c[1] * 100, 1))
 
-    def bread(self, action: str = "status", flour_g: float = 500, room_c: float = 21):
+    def bread(self, action: str = "status", flour_g: float = 450, room_c: float = 21):
         """Overnight bread, step by step. See qarm.bake."""
         if self.baker is None:
             from .bake import Baker
@@ -114,7 +114,12 @@ class Kitchen:
                     continue
                 try:
                     self.on_event(f"{n}: putting {h['name']} back")
-                    self._run(a, self.plan.connect(n, a.q_ref, q))
+                    self._sync((h["name"],))
+                    here, turn = self._tcp(a)
+                    if out is not None and np.linalg.norm(here - p) < 0.11:  # stopped while leaving its holder: free it the same way
+                        self._line(a, [here[0], here[1], max(here[2], p[2] + out[2])], turn, speed=0.3)
+                    else:
+                        self._run(a, self.plan.connect(n, a.q_ref, q))
                     if out is not None:
                         self._line(a, p + [0, 0, via[2]], R, speed=0.4)
                     self._line(a, p + [0, 0, -0.001], R, speed=0.3, guard=1.0)
@@ -217,7 +222,7 @@ class Kitchen:
             return fail(f"{h['name']} is empty: only {got:.0f} of {grams:.0f} g", **info)
         if got > grams + 2 * tol:
             return ok(f"poured {got:.0f} g, that is {got - grams:.0f} g too much", **info)
-        return ok(f"poured {got:.0f} g into {b.name}", **info)
+        return ok(f"poured {got:.0f} g into {b.name}" + (", which is close enough: this step is done" if grams else ""), **info)
 
     def _read(self, read):
         self.runner.wait(0.1)

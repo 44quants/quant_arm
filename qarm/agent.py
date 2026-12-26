@@ -73,7 +73,7 @@ def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False, kitchen
         t += [
             _tool("bread", "Make bread overnight. start = weigh, pour, stir and cover (about 9 minutes, needs nothing else from you); next = go on after a waiting time or after help; status = how far it is; cancel. "
                   "The person does the shaping and everything at the oven.", {"action": {"type": "string", "enum": ["start", "next", "status", "cancel"]},
-                                                                            "flour_g": {**N, "description": "250 to 500"}, "room_c": {**N, "description": "room temperature, default 21"}}, ["action"]),
+                                                                            "flour_g": {**N, "description": "250 to 450"}, "room_c": {**N, "description": "room temperature, default 21"}}, ["action"]),
             _tool("pour", "Pour from the held jar or cup into the bowl on the scale, until `grams` more are in it. Leave grams out to empty it.", {"grams": N, **A}),
             _tool("stir", "Stir the bowl with the held spoon.", {"turns": {**N, "description": "10 to 40"}, **A}, ["turns"]),
             _tool("put_back", "Return the held kitchen tool to its own place. Use this instead of place for jars, spoon and cover.", A),

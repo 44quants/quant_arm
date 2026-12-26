@@ -34,17 +34,17 @@ class Baker:
         self.s = json.loads(self.path.read_text()) if self.path.exists() else {}
 
     # ---- entry point for the model, the app and the command line -----------------------------
-    def __call__(self, action: str = "status", flour_g: float = 500, room_c: float = 21):
+    def __call__(self, action: str = "status", flour_g: float = 450, room_c: float = 21):
         f = dict(start=self.start, next=self.next, status=self.status, cancel=self.cancel).get(action)
         if not f:
             return fail("action must be start, next, status or cancel")
         return f(flour_g, room_c) if action == "start" else f()
 
-    def start(self, flour_g=500, room_c=21):
+    def start(self, flour_g=450, room_c=21):
         if self.s.get("stage") not in (None, "done"):
             return fail(f"a loaf is already on its way: {self.text()}. Use cancel first")
-        if not 250 <= flour_g <= 500:
-            return fail("flour_g must be 250 to 500: the bowl and the jar are made for that")
+        if not 250 <= flour_g <= 450:
+            return fail("flour_g must be 250 to 450: a fuller flour jar is too heavy for my wrist")
         why = self._ready()
         if why:
             return fail(why)

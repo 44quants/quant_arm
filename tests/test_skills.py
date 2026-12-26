@@ -88,7 +88,7 @@ def test_refusals_explain_themselves():
     run(r, pick("red_cube"))
     B = r.world.pose("blue_cube")[0] * 100
     m = r.do("place", x=float(B[0]), y=float(B[1]))["msg"]
-    x, y = map(float, m.rsplit("(", 1)[1].rstrip(")").split(","))  # it offers a spot, and the spot works
+    x, y = map(float, m.split("free spot: (")[1].split(")")[0].split(","))  # it offers a spot, and the spot works
     run(r, place(x=x, y=y))
     r = table("workshop")
     assert "no 'banana'" in r.do("pick", name="banana")["msg"]
@@ -148,3 +148,12 @@ def test_thing_turned_on_its_side_still_fits_in_a_tray():
         assert x["ok"], x["msg"]
     p = r.world.pose("marker")[0]
     assert abs(p[0] - 0.30) < 0.06 and abs(p[1] + 0.22) < 0.05 and p[2] < 0.03
+
+
+def test_fourth_cube_finds_room_between_the_others():
+    """Camera noise once left the last cube a spot without room for the fingers; now it may drop the last bit."""
+    m, p = scenes.cubes()
+    r = sim_robot(m, p, noise=0.0015, seed=102, visuals=False)
+    for c in ("red", "green", "blue", "yellow"):
+        run(r, pick(f"{c}_cube"), place(on="tray"))
+    assert all(inside(r, f"{c}_cube", "tray") for c in ("red", "green", "blue", "yellow"))

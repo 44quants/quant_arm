@@ -204,3 +204,26 @@ def test_reminders_come_once_and_survive(tmp_path):
     t[0] = 301
     b = Reminders(f, clock=lambda: t[0])
     assert b.due() == ["tea"] and b.due() == [] and len(b.items) == 1
+
+
+def test_spoon_leaves_and_returns_again_and_again():
+    """Its stand once had a slot so narrow that a spoon hung a few mm off got stuck the second time."""
+    from qarm.proofs import _bakery
+
+    r, _ = _bakery(0, 0.0015, jitter=0.006)
+    for _ in range(4):
+        good(r, "pick", name="spoon")
+        good(r, "move", x=30, y=12, z=34)
+        good(r, "put_back")
+
+
+def test_frees_the_spoon_after_a_stop_at_the_stand():
+    r = bakery()
+    good(r, "pick", name="spoon")
+    a, h = r.arms["a1"], r.held["a1"]
+    p, R = h["home"]
+    out = h["exit"]
+    r._line(a, p + out * [0.4, 0.4, 1.0], R, 0.3)  # half way out of the slot
+    good(r, "put_back")
+    r.runner.wait(0.5)
+    good(r, "pick", name="spoon")

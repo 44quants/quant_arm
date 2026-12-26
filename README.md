@@ -1,1 +1,70 @@
 # QuantArm
+
+**A robot arm you print yourself, run by a language model on your own computer.**
+
+![QuantArm](media/hero.png)
+
+You type "put the tomato in the tray, gently" or "podlej bazylię". A local model such as qwen3.8 27B decides what to do. Exact geometry, collision checks and force limits decide how. Nothing leaves your computer.
+
+| | |
+|---|---|
+| Six axes and a gripper | reaches 51 cm, holds 0.9 kg at 30 cm all day |
+| **TwinDrive** | two servos per large joint push against each other: 5 times less play |
+| Calibrates itself | with its camera and a printed board |
+| Feels contact | stops when it touches something unexpected |
+| Useful skills | fetch, hand over, pour to the gram, stir, wipe, press buttons, weigh, water plants, make bread |
+| Ready for two | arms avoid each other, pass things on, carry together |
+| Cost | about **2490 PLN** for one arm, mostly from Botland |
+
+> **Where this stands.** Design, software and simulation are finished and tested. **No arm has been built yet.** Every performance number here is calculated or simulated, and is labelled that way. The two firmware sketches compile but have not run on a board. Print the test plates and follow the calibration guide before you trust it.
+
+## See it now, without any hardware
+
+Open **[`docs/demo.html`](docs/demo.html)** in a browser. It is one file and works offline: watch clips, drag the arm, follow the assembly step by step in 3-D.
+
+With physics and the language model:
+
+```bash
+uv sync
+uv run qarm serve                  # open the printed link
+uv run qarm serve --scene bakery   # or: home, plants, cubes, duo
+```
+
+You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with a model that can call tools.
+
+| Film | |
+|---|---|
+| [Assembly](media/assembly.mp4) | all 31 steps |
+| [Bread](media/film_bread.mp4) | weighing, pouring, stirring |
+| [Tidying up](media/film_tidy.mp4), [electronics](media/film_board.mp4), [plants](media/film_plants.mp4) | everyday jobs |
+| [Two arms](media/film_two_arms.mp4) | carrying a beam together |
+
+## Build your own
+
+1. [Research](docs/01-research.md): how such arms are built, and why this one is as it is
+2. [Specification](docs/02-specification.md)
+3. [What to buy](docs/03-shopping-list.md), with links, prices and stock
+4. [Printing](docs/04-printing.md) on the Bambu Lab H3C, plates included
+5. [Assembly](docs/05-assembly.md), 31 steps with pictures and wiring
+6. [First start and calibration](docs/06-calibration.md)
+7. **[Safety](docs/07-safety.md)**, before you switch it on
+8. [Living with the arm](docs/08-using-it.md)
+9. [Two arms, a moving base, which computer](docs/09-two-arms-and-computers.md)
+10. [Bread](docs/10-bread.md)
+11. [Care and troubleshooting](docs/11-maintenance.md)
+
+Also: [comparison with PAR6](docs/par6-comparison.md), [notes for contributors](AGENTS.md).
+
+## The evidence
+
+![Payload](docs/img/payload.png)
+
+| Simulated test | Result |
+|---|---|
+EVIDENCE
+
+Raw data: [`docs/data/`](docs/data). Run it yourself: `uv run python -m qarm.proofs`.
+
+## Licence
+
+None chosen yet. The bundled three.js is MIT licensed.

@@ -21,7 +21,7 @@ con = Console()
 def serve(
     real: bool = typer.Option(False, "--real", help="drive the physical arm (default: physics simulation)"),
     arm: list[str] = typer.Option(["a1"], help="physical arm name, repeat for more arms"),
-    scene: str = typer.Option("workshop", help="simulated table: workshop, cubes, plants, duo"),
+    scene: str = typer.Option("workshop", help="simulated table: workshop, cubes, plants, home, bakery, duo"),
     emulate: bool = typer.Option(False, help="simulate, but through the real servo driver and wire protocol"),
     eyes: str = typer.Option("sim", help="simulation only: 'sim' = perfect knowledge, 'camera' = scan with the wrist camera and the vision model"),
     model: Optional[str] = typer.Option(None, help="Ollama model"),
@@ -246,6 +246,50 @@ def faces(action: str = typer.Argument(..., help="list, enroll, forget"), name: 
         con.print(f"{name}: {n} of {len(ims)} pictures used" if n else "[red]no usable picture: exactly one face must be visible[/]")
     else:
         raise typer.BadParameter("use: list | enroll --name NAME | forget --name NAME")
+
+
+@app.command()
+def scale(action: str = typer.Argument("show", help="show, tare, calibrate"), port: Optional[str] = typer.Option(None, help="default: scale_port from the settings")):
+    """Read, zero or calibrate the bread scale. Stop `qarm serve` first: only one program can use the port."""
+    import serial
+
+    port = port or Config.load().scale_port
+    if not port:
+        raise typer.BadParameter("no scale: give --port or set scale_port in the settings")
+
+    def say(cmd: str) -> str:
+        s.reset_input_buffer()
+        s.write(f"{cmd}\n".encode())
+        end = time.time() + 5
+        while time.time() < end:
+            x = s.readline().decode(errors="replace").strip()
+            if x.startswith(("OK", "ERR")):
+                return x
+        return "ERR no answer"
+
+    def do(cmd: str):
+        x = say(cmd)
+        con.print(f"[green]{x}[/]" if x.startswith("OK") else f"[red]{x}[/]")
+        if not x.startswith("OK"):
+            raise typer.Exit(1)
+
+    with serial.Serial(port, 115200, timeout=1.0) as s:
+        time.sleep(1.5)  # opening the port may restart the board
+        do("V")
+        if action == "tare":
+            typer.prompt("Empty the scale, then press Enter", default="", show_default=False)
+            do("T")
+        elif action == "calibrate":
+            typer.prompt("Empty the scale, then press Enter", default="", show_default=False)
+            do("T")
+            do(f"K {typer.prompt('Put on something of 500 to 2000 g and type its exact weight in grams', type=float)}")
+        elif action != "show":
+            raise typer.BadParameter("use: show, tare, calibrate")
+        s.reset_input_buffer()
+        for _ in range(40 if action == "show" else 5):
+            x = s.readline().decode(errors="replace").strip()
+            if x:
+                con.print(f"{x} g")
 
 
 if __name__ == "__main__":
