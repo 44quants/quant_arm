@@ -43,6 +43,7 @@ class Robot(Kitchen):
         self.soil: Callable[[], dict] | None = None  # plant word -> moisture in percent
         self.eyes: dict = {}  # arm -> wrist camera
         self.faces = None  # qarm.faces.Faces, loaded on first use
+        self.places: dict[str, tuple] = {}  # tool -> grip pose where it was first taken from
         self.memory = None  # qarm.vision.WorldModel when the arm sees with its camera
 
     # ---- scene -----------------------------------------------------------------
@@ -57,6 +58,9 @@ class Robot(Kitchen):
         objs = self.objects()
         joints = {n: (a.q_ref, a.state.grip) for n, a in self.arms.items()}
         held = {a: (h["name"], h["R"], h["p"]) for a, h in self.held.items()}
+        for h in self.held.values():  # the box of a held thing keeps the axes it had when it was grasped
+            if h["name"] in objs:
+                objs[h["name"]].size = np.asarray(h["size"], float)
         self.plan.update(joints, [*self.zones, *objs.values()], ignore, held)
         return objs
 
@@ -293,6 +297,8 @@ class Robot(Kitchen):
             return ok(f"{o.held_by} already holds {o.name}") if arm in (None, o.held_by) else fail(f"{o.name} is held by {o.held_by}; use handover")
         if o.fixed:
             return fail(f"{o.name} is fixed to the table")
+        if o.info.get("grip") is None and o.kind == "bowl":
+            return fail("the bowl stays on the scale")
         above = [x.name for x in self.objects().values() if self._under(x, {o.name: o}) and x.name != o.name]
         if above and o.kind != "tray":
             return fail(f"{above[0]} is on top of {o.name}; move it first")
@@ -331,7 +337,8 @@ class Robot(Kitchen):
             self._line(a, self._tcp(a)[0] - R[:, 2] * 0.06)
             return fail(f"closed on nothing; {o.name} was not where I saw it. Look again")
         tp, tR = self._tcp(a)
-        self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom, home=(tp, tR))
+        self.places.setdefault(o.name, (tp, tR))
+        self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom, home=self.places[o.name])
         a.set_payload(0, self.held[a.name]["p"])
         if o.info.get("grip") or float(np.prod(o.size)) > 1.5e-4:  # may be heavy: lift a little and feel the weight first
             keep, a.lim.collision = a.lim.collision, 0
@@ -961,6 +968,14 @@ class Robot(Kitchen):
             self.busy.release()
 
 
+def tool_obj(p: mjcf.Prop) -> Obj:
+    """A kitchen tool at its place, as the planner and the skills see it."""
+    s = {"jar": lambda: (p.size[0] + mjcf.WALL, p.size[0] + mjcf.WALL, p.size[1]), "bowl": lambda: (p.size[0] + mjcf.WALL, p.size[0] + mjcf.WALL, p.size[1]),
+         "lid": lambda: (p.size[0], p.size[0], p.size[1])}.get(p.kind, lambda: p.size)()
+    info = {k: v for k, v in (("grip", mjcf.grip_of(p)), ("solids", mjcf.solids_of(p))) if v}
+    return Obj(p.name, np.array(p.pos, float), 2 * np.array(s, float), math.radians(p.yaw), p.kind, p.label or p.name, fixed=p.fixed, info=info)
+
+
 # ---- simulated perception ------------------------------------------------------------
 def sim_perception(world, noise=0.0) -> Callable[[], list[Obj]]:
     """Ground truth from the simulator, optionally with position noise [m]."""
@@ -1042,6 +1057,7 @@ def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, v
         w.grains = Grains(w, fills, seed)
         run.hooks.append(w.grains.step)
         r.scale = SimScale(w)
+        r.kitchen = [p for p in props]
         run.hooks.append(r.scale.tick)
     r.world = w
     run.wait(0.3)

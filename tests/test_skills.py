@@ -138,3 +138,13 @@ def test_teach_and_replay(tmp_path, monkeypatch):
     r.runner.wait(0.5)
     assert np.degrees(np.abs(a.state.q - end)).max() < 3
     assert "not learned" in r.do("replay", name="unknown")["msg"]
+
+
+def test_thing_turned_on_its_side_still_fits_in_a_tray():
+    """The planner must keep the axes a held object had at the grasp, also after a handover turned it."""
+    r = sim_robot(*scenes.duo(), visuals=False)
+    for skill, kw in (("pick", dict(name="marker", arm="left")), ("handover", dict(to="right")), ("place", dict(on="right_tray"))):
+        x = r.do(skill, **kw)
+        assert x["ok"], x["msg"]
+    p = r.world.pose("marker")[0]
+    assert abs(p[0] - 0.30) < 0.06 and abs(p[1] + 0.22) < 0.05 and p[2] < 0.03

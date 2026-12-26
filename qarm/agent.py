@@ -41,7 +41,7 @@ def _tool(name, desc, props=None, req=()):
         "type": "object", "properties": props or {}, "required": list(req)}}}
 
 
-def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False) -> list[dict]:
+def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False, kitchen: bool = False) -> list[dict]:
     two = len(arms) > 1
     A = {"arm": {"type": "string", "enum": arms, "description": "which arm; leave out to let the robot choose"}} if two else {}
     S, N = {"type": "string"}, {"type": "number"}
@@ -62,6 +62,16 @@ def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False) -> list
     ]
     if pump:
         t.append(_tool("water", "Water a potted plant.", {"name": S, "ml": {**N, "description": "5 to 200, usually 30 to 60"}}, ["name", "ml"]))
+    if kitchen:
+        t += [
+            _tool("bread", "Make bread overnight. start = weigh, pour, stir and cover (about 9 minutes, needs nothing else from you); next = go on after a waiting time or after help; status = how far it is; cancel. "
+                  "The person does the shaping and everything at the oven.", {"action": {"type": "string", "enum": ["start", "next", "status", "cancel"]},
+                                                                            "flour_g": {**N, "description": "250 to 500"}, "room_c": {**N, "description": "room temperature, default 21"}}, ["action"]),
+            _tool("pour", "Pour from the held jar or cup into the bowl on the scale, until `grams` more are in it. Leave grams out to empty it.", {"grams": N, **A}),
+            _tool("stir", "Stir the bowl with the held spoon.", {"turns": {**N, "description": "10 to 40"}, **A}, ["turns"]),
+            _tool("put_back", "Return the held kitchen tool to its own place. Use this instead of place for jars, spoon and cover.", A),
+            _tool("learn_item", "The person has put the open fingers around the grip of a kitchen tool: remember that place.", {"name": S, **A}, ["name"]),
+        ]
     if vision:
         t.append(_tool("inspect", "Look closely at an object with the wrist camera; you receive the picture.", {"name": S}, ["name"]))
     if eyes:
@@ -94,7 +104,7 @@ class Agent:
         arms = ("One arm, base at x=0, y=0. " if len(m) == 1 else f"{len(m)} arms: " + "; ".join(
             f"{n} has its base at x={v.pos[0] * 100:.0f}, y={v.pos[1] * 100:.0f}" for n, v in m.items()) + ". ") + "Each arm reaches about 13 to 42 cm from its base."
         self.messages = [{"role": "system", "content": SYSTEM.format(arms=arms)}]
-        self.tools = tools(list(m), self.vision, self.robot.pump is not None, bool(self.robot.eyes))
+        self.tools = tools(list(m), self.vision, self.robot.pump is not None, bool(self.robot.eyes), bool(self.robot.kitchen))
 
     def scene(self) -> str:
         s = self.robot.look()
@@ -200,7 +210,7 @@ class Agent:
         missing = [k for k in allowed[name]["required"] if k not in args]
         if missing:
             return dict(ok=False, msg=f"missing argument {', '.join(missing)}"), None
-        for k in ("x", "y", "z", "ml"):
+        for k in ("x", "y", "z", "ml", "grams", "turns", "flour_g", "room_c", "seconds"):
             if k in args:
                 try:
                     args[k] = float(args[k])

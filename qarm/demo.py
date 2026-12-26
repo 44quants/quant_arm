@@ -20,6 +20,7 @@ FPS = 25
 P = lambda n, **k: ("pick", dict(name=n, **k))  # noqa: E731
 D = lambda **k: ("place", k)  # noqa: E731
 CLIPS = [
+    ("Bake bread", "bakery", [("", ("bread", dict(action="start", flour_g=450)))]),
     ("Tidy the desk", "workshop", [("Someone asks: put the red cube and the tomato in the tray, gently", P("red_cube")), ("Down until it touches, then let go", D(on="tray")),
                                   ("The tomato gets 6 N instead of 22 N", P("tomato", force=6.0)), ("", D(on="tray")), ("Done", ("home", {}))]),
     ("Handle a circuit board", "workshop", [("Gripped where the board overhangs its stand", P("sensor_board")), ("The person can take it: it lets go when they pull", ("give_demo", {})), ("", D(on="pcb_stand")), ("", ("home", {}))]),
@@ -37,7 +38,9 @@ def record(title, scene, steps):
         mounts, props = scenes.SCENES[scene]()
     else:
         mounts, props = (mjcf.Mount("a1"),), [mjcf.Prop("post", "box", (0.28, 0, 0.15), (0.015, 0.015, 0.15), "0.95 0.45 0.1 1", fixed=True, mass=1)] if scene == "bump" else []
-    r = sim_robot(mounts, props, visuals=False)
+    r = sim_robot(mounts, props, visuals=False, fills=scenes.FILLS.get(scene, ()))
+    if scene == "bakery":
+        return record_bread(title, mounts, props, r)
     if scene == "bump":
         r.perceive = lambda: []
     w, tick, caps = r.world, [0], []
@@ -82,6 +85,66 @@ def record(title, scene, steps):
         if k.startswith("prop:") and np.ptp(np.array(v), axis=0).max() < 3:
             tr[k] = v[:1]
     return dict(title=title, fps=FPS, n=n, captions=caps, tracks=tr, arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in mounts],
+                props=[dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in props])
+
+
+SAY = {"reaching for water": "Water first. The scale under the bowl tells the arm when to stop", "reaching for salt_yeast": "Salt and yeast, measured by you beforehand",
+       "reaching for flour": "Flour: it tilts, shakes and creeps up to the gram", "reaching for spoon": "The handle has grooves, so the spoon cannot pivot in the fingers",
+       "stirring": "Stirring at constant force: stiffer dough, slower spoon", "reaching for lid": "Covered. Now yeast works for 12 hours, and the arm reminds you"}
+
+
+def record_bread(title, mounts, props, r):
+    """The whole mixing sequence, 4 to 10 times faster than real."""
+    import gzip
+    import tempfile
+
+    from .bake import Baker
+
+    w, gr = r.world, r.world.grains
+    gr.stiff = 4.5
+    r.baker = Baker(r, path=Path(tempfile.mkdtemp()) / "bread.json", clock=lambda: w.t, notify=lambda m: None)
+    tr = {**{n: [] for n in r.arms}, **{f"prop:{p.name}": [] for p in props}}
+    X, W, caps, st = [], [], [], dict(next=0.0, gap=0.24)
+
+    def event(m):
+        t = m.split(": ", 1)[-1].split(",")[0]
+        st["gap"] = 0.14 if t.startswith("pouring") else 0.40 if t.startswith("stirring") else 0.24
+        if t in SAY and (not caps or caps[-1][1] != SAY[t]):
+            caps.append([round(len(X) / FPS, 2), SAY[t]])
+
+    def hook():
+        if w.t < st["next"]:
+            return
+        st["next"] = w.t + st["gap"]
+        for n in r.arms:
+            b = w.backends[n]
+            tr[n].append([*np.round(w.data.qpos[b.qadr] * 1e4).astype(int).tolist(), round(float(w.data.qpos[b.jadr].sum()) * 1e5)])
+        for p in props:
+            b = w.data.body(p.name)
+            tr[f"prop:{p.name}"].append(np.round(np.concatenate([b.xpos, b.xquat]) * 1e4).astype(int).tolist())
+        X.append(np.round(gr.x * 4000).astype("<i2"))
+        W.append((gr.wet * 255).astype("u1"))
+
+    r.on_event = event
+    r.runner.hooks.append(hook)
+    r.runner.wait(1.0)
+    x = r.do("bread", action="start", flour_g=450)
+    if not x["ok"]:
+        raise RuntimeError(x["msg"])
+    r.runner.wait(4)
+    for k, v in tr.items():
+        if k.startswith("prop:") and np.ptp(np.array(v), axis=0).max() < 3:
+            tr[k] = v[:1]
+    X, W = np.array(X), np.array(W)
+    still = np.abs(np.diff(X, axis=0)).max(axis=2) <= 1  # drop jitter below a quarter of a millimetre
+    for i in range(1, len(X)):
+        X[i][still[i - 1]] = X[i - 1][still[i - 1]]
+    every = 2
+    a, b = X[::every].copy(), W[::every].copy()
+    a[1:] -= X[::every][:-1]
+    b[1:] -= W[::every][:-1]
+    beads = dict(r=gr.r.round(5).tolist(), kind=gr.kind.tolist(), every=every, frames=len(a), pack=base64.b64encode(gzip.compress(a.tobytes() + b.tobytes(), 9)).decode())
+    return dict(title=title, fps=FPS, n=len(X), captions=caps, tracks=tr, beads=beads, arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in mounts],
                 props=[dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in props])
 
 

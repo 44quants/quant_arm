@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import tomllib
@@ -22,6 +23,8 @@ class Config:
     cameras: dict = field(default_factory=dict)  # arm name -> V4L2 device
     zones: list = field(default_factory=list)  # keep-out boxes in cm: [[zones]] name, min, max
     pump_port: str = ""  # serial port of an ESP32 running firmware/plants
+    scale_port: str = ""  # serial port of an ESP32 running firmware/scale
+    bakery: bool = False  # the bread station stands on the table, see docs/10-bread.md
     plants: dict = field(default_factory=dict)  # word in the object's name -> soil sensor 0..3
 
     @classmethod
@@ -33,6 +36,24 @@ class Config:
                     raise SystemExit(f"{f}: unknown setting '{k}'")
                 setattr(c, k, v)
         return c
+
+
+def load_kitchen() -> list:
+    """Tools of the bread station: the standard layout, corrected by what the person has taught."""
+    from .scenes import bakery
+
+    items = bakery()[1]
+    f = CONF / "kitchen.json"
+    saved = json.loads(f.read_text()) if f.exists() else {}
+    for p in items:
+        if p.name in saved:
+            p.pos, p.yaw = tuple(saved[p.name]["pos"]), saved[p.name]["yaw"]
+    return items
+
+
+def save_kitchen(items):
+    CONF.mkdir(parents=True, exist_ok=True)
+    (CONF / "kitchen.json").write_text(json.dumps({p.name: dict(pos=[round(x, 4) for x in p.pos], yaw=round(p.yaw, 2)) for p in items}, indent=1))
 
 
 def token(rotate=False) -> str:

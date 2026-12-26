@@ -16,6 +16,7 @@ dependencies = [
     "rich>=13.7",
     "pillow>=11.0",
     "scipy>=1.13",
+    "numba>=0.68.1",
 ]
 
 [project.scripts]

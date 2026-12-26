@@ -13,6 +13,7 @@ import numpy as np
 
 from . import kin
 from .arm import ArmFault
+from .mjcf import grip_of
 from .motion import Unreachable
 from .plan import Obj
 from .result import SkillError, fail, ok
@@ -30,6 +31,8 @@ class Kitchen:
     """Mixin for Robot."""
 
     scale = None  # callable() -> grams on the scale
+    baker = None
+    kitchen: list = []  # mjcf.Prop of every tool of the bread station
 
     def _grip_grasps(self, o: Obj, arm):
         gr = o.info["grip"]
@@ -48,6 +51,42 @@ class Kitchen:
                         out.append((i * 0.3 + off + 0.1 * bool(flip), p, R @ kin.rz(flip), gr.get("width", 0.018) + 0.018))
         out.sort(key=lambda c: c[0])
         return [c[1:] for c in out]
+
+    def learn_item(self, name: str, arm: str | None = None):
+        """The person has guided the open fingers around a tool's grip: remember that this is its place."""
+        from .config import save_kitchen
+
+        item = next((p for p in self.kitchen if p.name == name or p.label == name), None)
+        if item is None:
+            return fail(f"unknown tool; I know {', '.join(p.name for p in self.kitchen)}")
+        gr = grip_of(item)
+        if gr is None:
+            return fail(f"the {item.label} has no grip; its place is given in kitchen.json")
+        a = self._choose(arm)[0]
+        p, R = self.plan.tcp(a.name, a.state.q)
+        yaw = math.atan2(R[1, 2], R[0, 2]) - gr["dirs"][0]
+        pitch = math.degrees(math.acos(float(np.clip(R[2, 2], -1, 1))))
+        if abs(pitch - gr["pitch"][0]) > 12:
+            return fail(f"hold the gripper like the grooves of the grip: {gr['pitch'][0] - 90:.0f} degrees downwards, now it is {pitch - 90:.0f}")
+        c = p - kin.rz(yaw) @ np.asarray(gr["pos"])
+        item.pos, item.yaw = tuple(float(x) for x in c), math.degrees(kin.wrap(yaw))
+        self.places.pop(name, None)
+        save_kitchen(self.kitchen)
+        if self.memory:
+            self.memory.set_tools(self.kitchen)
+        return ok(f"I will remember where the {item.label} is", x=round(c[0] * 100, 1), y=round(c[1] * 100, 1))
+
+    def bread(self, action: str = "status", flour_g: float = 500, room_c: float = 21):
+        """Overnight bread, step by step. See qarm.bake."""
+        if self.baker is None:
+            from .bake import Baker
+
+            self.baker = Baker(self)
+        self.busy.release()  # the baker calls single skills, each takes the lock itself
+        try:
+            return self.baker(action, flour_g, room_c)
+        finally:
+            self.busy.acquire()
 
     def _held_tool(self, kind, arm=None):
         for n, h in self.held.items():
@@ -331,11 +370,17 @@ class Kitchen:
                 i = int(k) % n
                 e = at(i)
                 out = self._track(a, [(e + [0, 0, z], R0) for z in np.linspace(0, b.top - floor + 0.02, 24)], jump=0.2)
-                a.reset() if a.fault else None
-                if out is not None:
-                    cancelled = self.cancelled.is_set()
-                    if not cancelled:
+                if not self.cancelled.is_set():
+                    if out is not None and a.name in self.held:
                         self._run(a, [a.q_ref, *out[1:]], 0.35)
+                    elif a.name in self.held:  # no straight way up from here: go on to where the spoon came in
+                        for j in range(i, n + 1, 3):
+                            a.stream(path[j])
+                            self.runner.wait(0.04)
+                        a.stream(path[0])
+                        self.runner.wait(0.5)
+                        a.hold()
+                        self._run(a, up, 0.35)
         half = forces[len(forces) // 2 :]
         return ok(f"stirred for {t:.0f} s", turns=round(k / n * 3, 1), force_n=round(float(np.percentile(half, 90)), 1))
 

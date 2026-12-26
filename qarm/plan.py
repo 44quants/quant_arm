@@ -46,6 +46,8 @@ class Obj:
 
 CLEAR = 0.004  # m kept between the links and everything else; tracking error is about 1 mm
 FINGER_CLEAR = 0.002
+HELD_TOUCH = 0.003  # overlap forgiven while lifting and setting down (boxes are a little larger than the things)
+HELD_CLEAR = 0.005
 
 
 class Planner:
@@ -59,6 +61,7 @@ class Planner:
             if any(n.startswith(f"{m.name}_") for m in mounts) and not n.endswith("_base"):
                 self.m.geom_margin[i] = FINGER_CLEAR if n.endswith("_tool") or "jaw" in n else CLEAR
         self.clear = CLEAR
+        self.held_gap = -HELD_TOUCH  # what is held may touch what it stands on; travelling, it keeps HELD_CLEAR
         self.d = mujoco.MjData(self.m)
         self.mounts = {m.name: m for m in mounts}
         self.qadr = {n: np.array([self.m.joint(f"{n}_j{i}").qposadr[0] for i in range(1, 7)]) for n in self.mounts}
@@ -84,6 +87,7 @@ class Planner:
         self.names, self.ignore, self.held = {}, set(), {}
         for _, gid in self.slot:
             self.m.geom_contype[gid] = 0
+            self.m.geom_margin[gid] = 0
         k = 0
         for o in objs:
             hx, hy, hz = np.maximum(np.asarray(o.size) / 2, 0.001)
@@ -113,6 +117,7 @@ class Planner:
                     if nm == o.name and arm not in self.held:
                         self.held[arm] = (b, R, p)
                         self.m.geom_contype[gid] = 1
+                        self.m.geom_margin[gid] = HELD_CLEAR + 0.001
         for b, _ in self.slot[k:]:
             self._put(b, (0, 0, -3 - b), (1, 0, 0, 0))
 
@@ -141,7 +146,7 @@ class Planner:
                 continue
             if any(x in self.ignore and not g for x, g in zip(b, grip)):
                 continue
-            if any(grip) and (any(mine) or c.dist > -0.003):
+            if any(grip) and (any(mine) or c.dist > self.held_gap):
                 continue
             nm = [self.names.get(x) or self.m.body(x).name for x in b]
             clear = 0.0 if "world" in nm and any("jaw" in n or n.endswith("_tool") for n in nm) else min(self.clear, c.includemargin)
@@ -186,12 +191,25 @@ class Planner:
         return None
 
     def connect(self, arm, q0, q1, iters=2500, retry=3) -> list[np.ndarray]:
+        """Like _connect, but what is held keeps a distance as well, if both ends of the way allow it."""
+        if arm in self.held:
+            self.held_gap = HELD_CLEAR
+            try:
+                if self.hit(arm, np.asarray(q0, float)) is None and self.hit(arm, np.asarray(q1, float)) is None:
+                    return self._connect(arm, q0, q1, iters, retry)
+            except Unreachable:
+                pass
+            finally:
+                self.held_gap = -HELD_TOUCH
+        return self._connect(arm, q0, q1, iters, retry)
+
+    def _connect(self, arm, q0, q1, iters=2500, retry=3) -> list[np.ndarray]:
         """Collision-free waypoints from q0 to q1: straight, else RRT-Connect + shortcuts."""
         q0, q1 = np.asarray(q0, float), np.asarray(q1, float)
         if self.clear and self.hit(arm, q0):  # already closer than the clearance (moved by hand): get out
             self.clear = 0.0
             try:
-                return self.connect(arm, q0, q1, iters, retry)
+                return self._connect(arm, q0, q1, iters, retry)
             finally:
                 self.clear = CLEAR
         h = self.hit(arm, q1)
@@ -237,7 +255,7 @@ class Planner:
                             return self._smooth(arm, self._shorten(arm, path[::-1] if swapped else path))
                         except Unreachable:
                             if retry:
-                                return self.connect(arm, q0, q1, iters, retry - 1)
+                                return self._connect(arm, q0, q1, iters, retry - 1)
                             raise
             A, B, swapped = B, A, not swapped
         raise Unreachable("no collision-free path found")

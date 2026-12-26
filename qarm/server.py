@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hmac
 import json
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import scenes
 from .agent import Agent
-from .config import Config, token
+from .config import Config, load_kitchen, token
 from .robot import Robot, fail
 
 HERE = Path(__file__).parent
@@ -25,6 +27,7 @@ HINTS = {
     "workshop": ["Put the cubes in the tray, but not the green one", "Podlej bazylię, jeśli ma sucho", "Put the tomato in the tray, gently", "Stack all three cubes"],
     "cubes": ["Sort: red and yellow into the bin, the rest into the tray", "Build a tower of three", "Swap the red and the blue cube"],
     "plants": ["Water the plant that needs it most", "Move the mint to x=36 y=10"],
+    "bakery": ["Start a loaf of bread with 400 g of flour", "Pour 100 g of water into the bowl", "How is the bread doing?"],
     "duo": ["Carry the beam 7 cm forward together", "Pass the marker to the other arm and put it in the right tray", "Red cube left tray, blue cube right tray"],
 }
 
@@ -46,6 +49,10 @@ class Session:
         self.cams = cams
         self.robot.eyes = cams
         self.robot.set_zones(self.cfg.zones)
+        if self.robot.kitchen and self.robot.baker is None:
+            from .bake import Baker
+
+            self.robot.baker = Baker(self.robot)
         self.robot.on_event = lambda m: setattr(self, "doing", m)
         self.agent = Agent(self.robot, model=self.cfg.model, url=self.cfg.ollama_url, camera=self.snap, on_event=self.emit)
 
@@ -111,7 +118,12 @@ class Session:
         w = getattr(r, "world", None)
         props = [dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in w.props] if w else self._seen()
         return dict(type="hello", arms=[dict(name=m.name, pos=list(m.pos), yaw=m.yaw) for m in r.mounts.values()], props=props,
-                    scenes=list(scenes.SCENES) if w else [], hints=HINTS.get(self.scene, []), model=self.cfg.model)
+                    scenes=list(scenes.SCENES) if w else [], hints=HINTS.get(self.scene, []), model=self.cfg.model,
+                    beads=dict(r=w.grains.r.round(5).tolist(), kind=w.grains.kind.tolist()) if getattr(w, "grains", None) else None)
+
+    def _beads(self, w) -> dict:
+        b = lambda a: base64.b64encode(a.tobytes()).decode()  # noqa: E731
+        return dict(x=b((w.grains.x * 4000).astype("<i2")), w=b((w.grains.wet * 255).astype("u1")))
 
     def _seen(self):
         return [dict(name=o.name, label=o.label, kind=o.kind, size=([o.size[0] / 2, o.size[2] / 2] if o.round else (o.size / 2).tolist()), rgba="0.6 0.65 0.7 1") for o in self.robot.objects().values()]
@@ -137,17 +149,30 @@ class Session:
         else:
             props = {o.name: [*o.pos.round(4).tolist(), float(np.cos(o.yaw / 2)), 0, 0, float(np.sin(o.yaw / 2))] for o in r.objects().values()}
         j = r.runner.jitter
-        return dict(type="state", arms=arms, props=props, busy=self.busy, doing=self.doing, source=self.source, jitter=max(j, default=0) * 1000)
+        self._n = getattr(self, "_n", 0) + 1
+        beads = dict(beads=self._beads(w)) if getattr(w, "grains", None) and self._n % 3 == 0 else {}
+        return dict(type="state", **beads, arms=arms, props=props, busy=self.busy, doing=self.doing, source=self.source, jitter=max(j, default=0) * 1000)
 
 
 def build(session: Session, cfg: Config) -> FastAPI:
     from contextlib import asynccontextmanager
 
+    async def remind():
+        """Waiting times of the bread: a note in the app and on the desktop, never a movement."""
+        while True:
+            await asyncio.sleep(5)
+            b = session.robot and session.robot.baker
+            msg = b.tick() if b and not session.busy else None
+            if msg:
+                session.emit(dict(type="note", ok=True, msg=msg))
+
     @asynccontextmanager
     async def life(app):
         session.loop = asyncio.get_running_loop()
         await session.loop.run_in_executor(session.pool, session.start)
+        timer = asyncio.create_task(remind())
         yield
+        timer.cancel()
         session.close()
 
     app = FastAPI(title="QuantArm", lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
@@ -302,7 +327,11 @@ def make_sim(emulate=False, eyes="sim", cfg: Config | None = None):
         from .vision import CamModel, Scanner, SimCamera, WorldModel
 
         mounts, props = scenes.SCENES[scene]()
-        r = sim_robot(mounts, props, emulate=emulate)
+        r = sim_robot(mounts, props, emulate=emulate, fills=scenes.FILLS.get(scene, ()))
+        if scene == "bakery":
+            from .bake import Baker
+
+            r.baker = Baker(r, path=Path(tempfile.mkdtemp(prefix="qarm-")) / "bread.json")  # a simulated loaf must not touch the real one
         cams = {m.name: SimCamera(r.world, m.name) for m in mounts}
         if eyes == "camera":
             r.perceive = r.memory = WorldModel(Scanner(r, cams, {m.name: CamModel() for m in mounts}, cfg.model, cfg.ollama_url))
@@ -339,6 +368,13 @@ def make_real(names: list[str], cfg: Config):
             r.pump = p = SerialPump(cfg.pump_port)
             if cfg.plants:
                 r.soil = lambda: (lambda m: {k: m[ch] for k, ch in cfg.plants.items()})(p.moisture())
+        if cfg.scale_port:
+            from .pump import SerialScale
+
+            r.scale = SerialScale(cfg.scale_port)
+        if cfg.bakery:
+            r.kitchen = load_kitchen()
+            r.memory.set_tools(r.kitchen)
         r.runner.start()
         return r, cams
 

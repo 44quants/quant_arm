@@ -62,9 +62,9 @@ def bakery():
     return ONE, [
         Prop("scale", "scale", (0.335, 0.0, 0.016), (0.088, 0.088, 0.016), green, fixed=True, label="kitchen scale"),
         Prop("bowl", "bowl", (0.335, 0.0, 0.0775), (0.100, 0.045), steel, 0.35, label="mixing bowl"),
-        jar("flour", 0.41, 46, 0.049, 0.088, "flour jar", 0.09),
-        jar("water", 0.41, -42, 0.040, 0.065, "water jug", 0.07),
-        jar("salt_yeast", 0.37, -70, 0.024, 0.040, "salt and yeast cup", 0.02),
+        jar("flour", 0.41, 46, 0.049, 0.088, "flour jar", 0.15),
+        jar("water", 0.41, -42, 0.040, 0.065, "water jug", 0.13),
+        jar("salt_yeast", 0.37, -70, 0.024, 0.040, "salt and yeast cup", 0.06),
         Prop("spoon_stand", "rack", (*c(0.32, 82), 0.088), (0.032, 0.03, 0.088), green, 0.2, yaw=82, fixed=True, label="spoon stand"),
         Prop("spoon", "spoon", (*c(0.32, 82), 0.128), (0.009, 0.009, 0.100), "0.76 0.60 0.40 1", 0.06, yaw=82, label="mixing spoon"),
         Prop("lid", "lid", (*c(0.30, 118), 0.004), (0.106, 0.004), "0.30 0.33 0.37 1", 0.12, yaw=118, label="bowl cover"),
@@ -73,4 +73,4 @@ def bakery():
 
 FILLS = {"bakery": [("flour", "flour", 520), ("water", "water", 390), ("salt_yeast", "salt", 11)]}
 
-SCENES = {"bakery": bakery, "workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo}
+SCENES = {"workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo, "bakery": bakery}

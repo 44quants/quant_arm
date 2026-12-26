@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import copy
 import math
 import re
 from dataclasses import dataclass, field
@@ -442,6 +443,13 @@ class WorldModel:
     def __init__(self, scanner: Scanner):
         self.s, self.objs = scanner, {}
         self.scanned = False
+        self.tools: dict[str, Obj] = {}  # taught places, not searched with the camera
+
+    def set_tools(self, props):
+        from .robot import tool_obj
+
+        self.tools = {p.name: tool_obj(p) for p in props}
+        self.objs.update(copy.deepcopy(self.tools))
 
     def __call__(self) -> list[Obj]:
         r = self.s.r
@@ -492,7 +500,10 @@ class WorldModel:
                 while o.name in new or o.name in held:
                     o.name, k = f"{n}_{k}", k + 1
                 new[o.name] = o
-        self.objs = {**new, **held}
+        # a scan also sees the taught tools; keep the exact places and drop what overlaps them
+        fixed = {k: self.objs.get(k) or copy.deepcopy(v) for k, v in self.tools.items() if k not in held}
+        new = {k: o for k, o in new.items() if all(np.hypot(*(o.pos - t.pos)[:2]) > max(t.size[:2]) / 2 + 0.03 for t in fixed.values())}
+        self.objs = {**new, **fixed, **held}
         self.scanned = True
 
 

@@ -1,6 +1,8 @@
-"""Watering pump and soil sensors on an ESP32 (see firmware/plants)."""
+"""ESP32 helpers: watering pump with soil sensors, and the kitchen scale."""
 
 from __future__ import annotations
+
+from .result import SkillError
 
 
 class SerialPump:
@@ -22,3 +24,35 @@ class SerialPump:
         self.s.reset_input_buffer()
         self.s.write(b"M\n")
         return [int(x) for x in self.s.readline().split()]
+
+
+class SerialScale:
+    """Load cell on an ESP32 (see firmware/scale). It streams `<grams>` lines about ten times a second."""
+
+    def __init__(self, port: str):
+        import threading
+
+        import serial
+
+        self.s = serial.Serial(port, 115200, timeout=1.0)
+        self.v, self.t = None, 0.0
+        threading.Thread(target=self._read, daemon=True, name="qarm-scale").start()
+
+    def _read(self):
+        import time
+
+        while True:
+            try:
+                self.v, self.t = float(self.s.readline()), time.monotonic()
+            except ValueError:
+                continue
+            except OSError:
+                self.v = None
+                return
+
+    def __call__(self) -> float:
+        import time
+
+        if self.v is None or time.monotonic() - self.t > 0.6:
+            raise SkillError("the scale does not answer")  # pouring must never go on blind
+        return self.v

@@ -181,9 +181,62 @@ function setProps(list) {
       const green = new THREE.MeshStandardMaterial({ color: 0x3f9b3a, roughness: 0.6 }); add(cyl(0.0014, 0.05), green, 0, 0, h + 0.022);
       for (let k = 0; k < 7; k++) { const a = k * 2.4, l = add(new THREE.SphereGeometry(1, 16, 10), green, 0.012 * Math.cos(a), 0.012 * Math.sin(a), h + 0.02 + 0.005 * k); l.scale.set(0.015, 0.008, 0.0016); l.rotation.set(0, -0.4, a, "ZYX"); }
     }
+    else kitchen(p, add, cyl, mat);
     if (p.pose) setPose(g, p.pose); scene.add(g); props[p.name] = g; g.userData.name = p.label || p.name.replaceAll("_", " ");
   }
 }
+// bread station: the same shapes as qarm/mjcf.py
+function kitchen(p, add, cyl, mat) {
+  const s = p.size, grip = new THREE.MeshStandardMaterial({ color: 0xe8792e, roughness: 0.55 }), W = 0.003;
+  const bx = (x, y, z, m, px, py, pz) => add(new THREE.BoxGeometry(2 * x, 2 * y, 2 * z), m, px, py, pz);
+  const cup = (r, h, m) => {
+    const pts = [[0, -h], [r + W, -h], [r + W, h], [r, h], [r, -h + W], [0, -h + W]].map(([x, y]) => new THREE.Vector2(x, y));
+    return add(new THREE.LatheGeometry(pts, 72).rotateX(Math.PI / 2), m);
+  };
+  const block = (x, z, dir) => {
+    bx(0.011, 0.009, 0.024, grip, x, 0, z); if (!dir) return;
+    for (const sy of [1, -1]) for (const sz of [1, -1]) {
+      const t = dir * 12 * Math.PI / 180, o = bx(0.015, 0.0065, 0.0035, grip, 0, 0, 0), c = dir > 0 ? -0.004 : 0.004, q = sz * 0.0108;
+      o.rotation.y = t; o.position.set(x + c * Math.cos(t) + q * Math.sin(t), sy * 0.0155, z - c * Math.sin(t) + q * Math.cos(t));
+    }
+  };
+  if (p.kind === "jar") {
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeef5, roughness: 0.05, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
+    cup(s[0], s[1], glass).castShadow = false; block(s[0] + W + 0.027, 0, s[0] > 0.03 ? -1 : 0);
+    for (const z of [-0.02, 0.02]) bx(0.010, 0.009, 0.004, grip, s[0] + W + 0.009, 0, z);
+  } else if (p.kind === "bowl") { const m = MAT.metal.clone(); m.side = THREE.DoubleSide; cup(s[0], s[1], m); }
+  else if (p.kind === "spoon") {
+    const h = s[2]; block(0, h - 0.024, 1); add(cyl(0.004, 2 * h - 0.066), mat, 0, 0, -0.015);
+    add(new THREE.SphereGeometry(1, 28, 18), mat, 0, 0, -h + 0.018).scale.set(0.016, 0.016, 0.018);
+  } else if (p.kind === "lid") { add(cyl(s[0], 2 * s[1])); bx(0.009, 0.009, 0.024, grip, 0, 0, s[1] + 0.023); }
+  else if (p.kind === "rack") {
+    const [x, y, z] = s; bx(x, y, 0.005, mat, 0, 0, -z + 0.005); bx(0.006, 0.02, z, mat, x - 0.006, 0, 0);
+    for (const k of [1, -1]) bx(x - 0.01, 0.0035, 0.004, mat, -0.002, k * 0.0105, z - 0.004);
+  } else if (p.kind === "scale") {
+    const [x, y, z] = s; bx(x * 0.8, y * 0.8, z - 0.008, MAT.dark, 0, 0, -0.008); bx(x, y, 0.006, mat, 0, 0, z - 0.006);
+    for (const a of [45, 135, 225, 315]) add(cyl(0.003, 0.014), mat, 0.1075 * Math.cos(a * Math.PI / 180), 0.1075 * Math.sin(a * Math.PI / 180), z + 0.005);
+  }
+}
+// flour, water and dough: thousands of beads in one draw call
+let beads = null;
+const FLOUR = new THREE.Color(0xf3e8cf), DOUGH = new THREE.Color(0xd8b67e), WET = new THREE.Color(0x6fb7dd), SALT = new THREE.Color(0xffffff);
+function setBeads(info) {
+  if (beads) { scene.remove(beads); beads.geometry.dispose(); beads.material.dispose(); beads = null; }
+  if (!info) return;
+  beads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.75 }), info.r.length);
+  beads.castShadow = beads.receiveShadow = true; beads.frustumCulled = false; beads.userData = info; scene.add(beads);
+}
+const beadM = new THREE.Matrix4(), beadC = new THREE.Color();
+function moveBeads(at, wet) {  // at(i, axis) in metres, wet(i) 0..1
+  const { r, kind } = beads.userData;
+  for (let i = 0; i < r.length; i++) {
+    beadM.makeScale(r[i] * 1.12, r[i] * 1.12, r[i] * 1.12).setPosition(at(i, 0), at(i, 1), at(i, 2)); beads.setMatrixAt(i, beadM);
+    const w = wet(i); if (kind[i] === 2 && w < 0.05) beadC.copy(SALT); else if (w < 0.35) beadC.copy(FLOUR).lerp(DOUGH, w / 0.35); else beadC.copy(DOUGH).lerp(WET, Math.max(0, (w - 0.55) / 0.45));
+    beads.setColorAt(i, beadC);
+  }
+  beads.instanceMatrix.needsUpdate = beads.instanceColor.needsUpdate = true;
+}
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const setPose = (g, v) => { g.position.set(v[0], v[1], v[2]); g.quaternion.set(v[4], v[5], v[6], v[3]); };
 
 // ---- state -----------------------------------------------------------------------------------
@@ -235,7 +288,7 @@ function connect() {
 function hello(m) {
   for (const k in arms) scene.remove(arms[k].root);
   arms = {}; for (const a of m.arms) arms[a.name] = new ArmView(GEO, a.pos, a.yaw);
-  cur = m.arms[0].name; target = null; setProps(m.props);
+  cur = m.arms[0].name; target = null; setProps(m.props); setBeads(m.beads);
   $("#armpick").replaceChildren(...(m.arms.length > 1 ? m.arms.map((a) => { const b = el("button", "", a.name + " arm"); b.onclick = () => { cur = a.name; target = null; }; return b; }) : []));
   $("#scenes").replaceChildren(...(m.scenes || []).map((s) => { const b = el("button", "", s); b.onclick = () => send({ cmd: "scene", name: s }); return b; }));
   $("#hints").replaceChildren(...(m.hints || []).map((h) => { const b = el("button", "", h); b.onclick = () => { $("#say").value = h; $("#ask").requestSubmit(); }; return b; }));
@@ -246,6 +299,7 @@ function showStatus(m) {
 function applyState(m) {
   for (const k in m.arms) arms[k]?.set(m.arms[k].q, m.arms[k].grip);
   for (const k in m.props) if (props[k]) setPose(props[k], m.props[k]);
+  if (m.beads && beads) { const x = new Int16Array(b64(m.beads.x).buffer), w = b64(m.beads.w); moveBeads((i, k) => x[3 * i + k] / 4000, (i) => w[i] / 255); }
   const a = m.arms[cur]; if (!a) return;
   if (!busy && a.mode === "hold") target = null;
   const G = $("#guide"), on = a.mode === "float"; if (G.getAttribute("aria-pressed") !== String(on)) { G.setAttribute("aria-pressed", on); G.textContent = on ? "Hold still" : "Move by hand"; }
@@ -268,8 +322,15 @@ const stopClip = () => { clip = null; $$("#clips button").forEach((b) => b.class
 function playClip(c, btn) {
   for (const k in arms) scene.remove(arms[k].root);
   arms = {}; for (const a of c.arms) arms[a.name] = new ArmView(GEO, a.pos, a.yaw);
-  cur = c.arms[0].name; setProps(c.props); clip = c; clipT = 0; resetBuild();
+  cur = c.arms[0].name; setProps(c.props); setBeads(c.beads); if (c.beads && !c.beads.x) unpackBeads(c.beads); clip = c; clipT = 0; resetBuild();
   $$("#clips button").forEach((b) => b.classList.toggle("on", b === btn));
+}
+async function unpackBeads(b) {  // gzip of frame-to-frame differences
+  const raw = new Uint8Array(await new Response(new Blob([b64(b.pack)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const n = b.r.length, x = new Int16Array(raw.buffer, 0, b.frames * n * 3), w = new Uint8Array(raw.buffer, b.frames * n * 6);
+  for (let i = 3 * n; i < x.length; i++) x[i] += x[i - 3 * n];
+  for (let i = n; i < w.length; i++) w[i] += w[i - n];
+  b.w = w; b.x = x;
 }
 function tickClip(dt) {
   clipT = (clipT + dt) % (c_len(clip) + 1.5);
@@ -277,6 +338,11 @@ function tickClip(dt) {
   const lerp = (A, k) => (A.length < 2 ? A[0][k] : A[i][k] + (A[j][k] - A[i][k]) * u);
   for (const a of clip.arms) { const A = clip.tracks[a.name]; arms[a.name].set([0, 1, 2, 3, 4, 5].map((k) => lerp(A, k) / 1e4), lerp(A, 6) / 1e5); }
   for (const p of clip.props) { const A = clip.tracks["prop:" + p.name]; if (A) setPose(props[p.name], [0, 1, 2, 3, 4, 5, 6].map((k) => (k < 3 ? lerp(A, k) : A[A.length < 2 ? 0 : i][k]) / 1e4)); }
+  const B = clip.beads;
+  if (B?.x && beads?.userData === B) {
+    const n = B.r.length, g = Math.min(f / B.every, B.frames - 1), a = Math.floor(g), b = Math.min(a + 1, B.frames - 1), v = g - a;
+    moveBeads((k, d) => (B.x[(a * n + k) * 3 + d] * (1 - v) + B.x[(b * n + k) * 3 + d] * v) / 4000, (k) => B.w[a * n + k] / 255);
+  }
   const cap = clip.captions.filter((c) => c[0] <= clipT).pop(); $("#caption").textContent = cap ? cap[1] : "";
 }
 const c_len = (c) => c.n / c.fps;
@@ -284,12 +350,12 @@ const c_len = (c) => c.n / c.fps;
 // ---- build guide ------------------------------------------------------------------------------------
 let STEPS, step = 0, stepT = 0, auto = false, building = false, PATHS = [];
 const V = (a) => new THREE.Vector3(...a).multiplyScalar(0.001);
-function resetBuild() { building = false; scene.fog.near = 1.8; for (const k in arms) for (const m of Object.values(arms[k].meshes)) { m.visible = true; m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = MAT[m.userData.it.colour]; } }
+function resetBuild() { if (beads && clip === null && DEMO) setBeads(null); building = false; scene.fog.near = 1.8; for (const k in arms) for (const m of Object.values(arms[k].meshes)) { m.visible = true; m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = MAT[m.userData.it.colour]; } }
 const hot = {}; for (const k in MAT) { hot[k] = MAT[k].clone(); hot[k].emissive = new THREE.Color(0x5eead4); hot[k].emissiveIntensity = 0.16; }
 function showStep(i, play = true) {
   const a = arms[cur]; if (!a) return; stopClip(); building = true; step = Math.max(0, Math.min(STEPS.length - 1, i));
   const s = STEPS[step]; a.set([0, 0, 0, 0, 0, 0], 0); target = null;
-  for (const k in props) props[k].visible = false;
+  for (const k in props) props[k].visible = false; setBeads(null);
   // a sub-assembly under construction is shown alone; finished work of its own family stays visible
   const have = new Set(), subs = {};
   for (let k = 0; k <= step; k++) {

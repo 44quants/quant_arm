@@ -22,6 +22,7 @@ ROOT = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(ROOT)]
 
 import extras  # noqa: E402
+import kitchen  # noqa: E402, F401  (adds the bread station to extras.PARTS)
 import parts as P  # noqa: E402
 from lib import SCREWS, put, screw_solid, servo, servo_horns  # noqa: E402
 

@@ -219,12 +219,12 @@ def solids_of(p: Prop) -> list | None:
 
 
 def _ring(r, hh, rgba, mass, n=20, t=WALL / 2):
-    """Open cylinder of n flat staves plus a floor."""
+    """Open cylinder of n flat staves plus a floor. The staves end 1 mm higher: only the floor touches the table."""
     fr = 'friction="0.6 0.005 0.0001"'
     s = f'<geom class="prop" type="cylinder" size="{r + WALL} {t}" pos="0 0 {-hh + t}" rgba="{rgba}" mass="{mass * 0.4}" {fr}/>'
     for k in range(n):
         a = 2 * math.pi * k / n
-        s += (f'<geom class="prop" type="box" size="{t} {(r + t) * math.tan(math.pi / n) + 0.0004:.5f} {hh}" pos="{(r + t) * math.cos(a):.5f} {(r + t) * math.sin(a):.5f} 0" '
+        s += (f'<geom class="prop" type="box" size="{t} {(r + t) * math.tan(math.pi / n) + 0.0004:.5f} {hh - 0.001}" pos="{(r + t) * math.cos(a):.5f} {(r + t) * math.sin(a):.5f} 0.001" '
               f'euler="0 0 {math.degrees(a):.2f}" rgba="{rgba}" mass="{mass * 0.6 / n:.6f}" {fr}/>')
     return s
 
