@@ -13,6 +13,7 @@ uv run qarm serve                                   # simulator and web app
 uv run pytest -q                                    # about 3 minutes
 uv run python -m qarm.proofs [name ...]             # evidence for the docs, about 40 minutes for all
 uv run qarm bench --model M --runs 3                # language model benchmark
+uv run qarm accept --emulate                        # acceptance test of a finished arm, rehearsed
 uv run --group cad python hardware/cad/build.py     # CAD -> STL, STEP, meshes, masses, steps
 uv run --group cad python hardware/cad/check.py     # collisions, clearances, reach of the CAD
 uv run --group cad python hardware/cad/check_assembly.py   # can every part and tool get in?
@@ -31,6 +32,7 @@ uv run python -m qarm.urdf                          # URDF for ROS, after change
 | `qarm/robot.py`, `kitchen.py`, `house.py`, `bake.py` | skills |
 | `qarm/agent.py` | tool list and loop for the model |
 | `qarm/bus.py`, `hardware.py` | servo protocol, calibration data. `emulator.py` pretends to be ten servos |
+| `qarm/accept.py` | acceptance test: measures a real arm, must fail a bad one |
 | `qarm/mjcf.py`, `sim.py`, `grains.py`, `scenes.py` | simulation |
 | `qarm/vision.py`, `calibrate.py`, `faces.py` | camera |
 | `qarm/server.py`, `mcp.py`, `web/` | interfaces |

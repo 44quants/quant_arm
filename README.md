@@ -16,7 +16,7 @@ You type "put the tomato in the tray, gently" or "podlej bazylię". A local mode
 | Ready for two | arms avoid each other, pass things on, carry together |
 | Cost | about **2490 PLN** for one arm, mostly from Botland |
 
-> **Where this stands.** Design, software and simulation are finished and tested. **No arm has been built yet.** Every performance number here is calculated or simulated, and is labelled that way. The two firmware sketches compile but have not run on a board. Print the test plates and follow the calibration guide before you trust it.
+> **Where this stands.** Design, software and simulation are finished and tested. **No arm has been built yet.** Every performance number here is calculated or simulated, and is labelled that way. The two firmware sketches compile but have not run on a board. Print the test plates, follow the calibration guide, and let `qarm accept` measure your finished arm: it says pass or fail before you trust it.
 
 ## See it now, without any hardware
 

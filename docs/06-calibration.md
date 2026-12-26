@@ -69,9 +69,34 @@ The arm looks at the board from 24 poses, works out its own small angle errors a
 
 Then it weighs itself with an empty gripper. It needs that to notice contact and to weigh things.
 
-**Repeat step 5** after you replaced a servo, took the wrist apart or bumped the camera.
+**Repeat steps 5 and 6** after you replaced a servo, took the wrist apart or bumped the camera.
 
-## 6. The surroundings
+## 6. Acceptance test: is this arm ready?
+
+Everything up to here was simulated. This test measures **your** arm. Do it before the first real job.
+
+You need the calibration board, a kitchen scale, a solid object of 300 to 600 g that is 2 to 6 cm wide, and a cardboard box of 15 cm or higher with a book inside.
+
+```bash
+uv run qarm accept --emulate          # a rehearsal in the simulator, moves nothing
+uv run qarm accept                    # the real one, follow the text on the screen
+```
+
+| Part | What it measures | Limit |
+|---|---|---|
+| Electronics and drives | lost messages, lowest voltage, following error, twin motors that disagree | 1 %, 11 V, 3°, 4° |
+| STOP button | does it really cut the power? **Hold the arm, it sinks** | must work |
+| Precision | the camera looks at the board: 10 returns to one place, then 10 different directions | 3 mm, 3 mm |
+| Contact | the arm sweeps into the box: does it stop, and how hard did it push? The force is estimated from motor current | 30 N |
+| Load and endurance | weighing error, then 10 minutes of moves with your object: false stops, slip, heat | 80 g, none, 2 mm, 58 °C |
+
+The test ends early when STOP or contact detection fails. **Do not use such an arm.** Each failed check says what to look at. The report is saved in `~/.local/share/quantarm/`.
+
+The simulator has no play in the gears, so the rehearsal shows about 0.3 mm. Expect 2 to 3 mm from the real arm.
+
+Passing means that the arm works as designed. It is not a safety certificate: [the safety rules](07-safety.md) still apply.
+
+## 7. The surroundings
 
 Settings live in `~/.config/quantarm/config.toml`. Everything is optional:
 

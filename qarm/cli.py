@@ -211,6 +211,14 @@ def calibrate_camera(arm: str = "a1", emulate: bool = typer.Option(False, help="
 
 
 @app.command()
+def accept(arm: str = "a1", emulate: bool = typer.Option(False, help="rehearse in the simulator"), minutes: float = typer.Option(10.0, help="length of the endurance part")):
+    """Acceptance test of a finished arm: measures precision, contact, load and STOP, and writes a report."""
+    from .accept import main
+
+    raise typer.Exit(0 if main(arm, emulate, 1.0 if emulate and minutes == 10 else minutes, con) else 1)
+
+
+@app.command()
 def board(out: Path = Path("calibration_board.png")):
     """Write the calibration board as a PNG for printing at 300 dpi (A4, 100 % scale)."""
     from PIL import Image

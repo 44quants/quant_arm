@@ -6,6 +6,7 @@
 |---|---|
 | Every week of use | wipe it, look for loose screws and rubbing cables |
 | Every month | `uv run qarm doctor`; press STOP once and check that the power really goes off; listen for grinding |
+| Every 6 months, and after a repair | `uv run qarm accept` and compare with the last report |
 | Every 3 months | a little PTFE or silicone grease on the big gears. No oil and no petroleum grease on plastic |
 | After any repair | precise calibration ([step 5](06-calibration.md#5-precise-calibration-with-the-camera)) |
 
