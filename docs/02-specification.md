@@ -13,7 +13,7 @@ All performance numbers come from calculation and physics simulation. **No arm h
 | Payload, briefly | 1500 g at 30 cm, 1040 g at 40 cm, 680 g at 50 cm |
 | Position error after self-calibration | 1.9 mm typical, 2.7 mm worst of 95 % (error budget) |
 | Finding an object by camera | 0.9 mm typical error (simulated camera, 40 of 40 objects) |
-| Speed | 0.7 s for a quarter turn, 8.5 s for a full pick and place |
+| Speed | 0.7 s for a quarter turn, 8.7 s for a full pick and place |
 | Gripper | 0 to 70 mm, up to 40 N, grasps down to a 1 mm board |
 | Control loop | 100 Hz |
 | Supply | 12 V, 2.5 A mean, 6 A peak |

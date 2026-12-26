@@ -6,3 +6,4 @@ MUJOCO_LOG.TXT
 /build/
 /dist/
 MUJOCO_LOG.TXT
+/firmware/*/build/

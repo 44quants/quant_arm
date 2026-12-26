@@ -62,9 +62,9 @@ Also: [comparison with PAR6](docs/par6-comparison.md), [notes for contributors](
 
 | Simulated test | Result |
 |---|---|
-| 100 times pick and place in a row | 100 succeeded, 8.5 s each |
+| 100 times pick and place in a row | 100 succeeded, 8.7 s each |
 | Finding 40 objects by camera and picking them up | 40 of 40, 0.9 mm typical error |
-| 90 plain-language tasks with qwen3.8 27B | FRESH |
+| 90 plain-language tasks with qwen3.8 27B | 89 of 90, with objects moved and turned at random |
 | 24 bread doughs from jar to covered bowl | 24 without help, nothing spilled |
 | Pouring 50 to 400 g of water or flour, 36 times | all within 5 g |
 | Two arms passing something on, carrying together | 20 of 20, 20 of 20 |
