@@ -232,6 +232,8 @@ def _ring(r, hh, rgba, mass, n=20, t=WALL / 2):
 def prop_xml(p: Prop) -> str:
     x, y, z = p.pos
     fr = 'friction="1.0 0.01 0.0005" condim="4" solref="0.006 1"'
+    if "soft" in p.tags:  # sponge: gives about 4 mm under 3 N
+        fr = 'friction="0.9 0.01 0.0005" condim="4" priority="2" solref="0.03 1.2" solimp="0.6 0.95 0.006"'
     s = " ".join(f"{v:.5g}" for v in p.size)
     j = "" if p.fixed else f'<freejoint name="{p.name}"/>'
     o = f'<body name="{p.name}" pos="{x} {y} {z}" euler="0 0 {p.yaw}">{j}'
@@ -276,6 +278,11 @@ def prop_xml(p: Prop) -> str:
         for a in (45, 135, 225, 315):
             q = 0.1075 * math.cos(math.radians(a)), 0.1075 * math.sin(math.radians(a))
             o += f'<geom class="prop" type="cylinder" size="0.003 0.007" pos="{q[0]:.4f} {q[1]:.4f} {hz + 0.005}" rgba="{p.rgba}" mass="0.005"/>'
+    elif p.kind == "button":  # a box with a push button that springs back: size = (hx, hy, half height with the button)
+        hx, hy, hz = p.size
+        o += f'<geom class="prop" type="box" size="{hx} {hy} {hz - 0.003}" pos="0 0 -0.003" rgba="{p.rgba}" mass="0.3"/>'
+        o += (f'<body name="{p.name}_cap" pos="0 0 {hz - 0.003}"><joint name="{p.name}_cap" type="slide" axis="0 0 1" range="-0.004 0" limited="true" solreflimit="0.004 1" stiffness="400" springref="0.0025" damping="4" armature="0.05"/>'
+              f'<geom class="prop" type="cylinder" size="0.011 0.003" rgba="0.95 0.35 0.1 1" mass="0.004"/></body>')
     elif p.kind == "board":  # printed calibration board, texture from qarm.vision
         o += f'<geom type="box" size="{s}" material="board" mass="{p.mass}"/>'
     elif p.kind == "pcb":

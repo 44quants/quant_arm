@@ -307,7 +307,108 @@ def calibration(n=5):
     return dict(n=n, before_mm=a[:, 0].round(2).tolist(), after_mm=a[:, 1].round(2).tolist(), mean_before=round(float(a[:, 0].mean()), 2), mean_after=round(float(a[:, 1].mean()), 2))
 
 
-ALL = dict(vision=vision, calibration=calibration, payload=payload, backlash=backlash, cycles=cycles, duo=duo, budget=error_budget, response=response)
+# ---- 9. the bread station -----------------------------------------------------------------
+def _pool(f, jobs):
+    """Runs simulations side by side, one thread each."""
+    import multiprocessing as mp
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    os.environ.update(NUMBA_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    with ProcessPoolExecutor(max(1, (os.cpu_count() or 4) * 3 // 5), mp_context=mp.get_context("spawn")) as ex:
+        return list(ex.map(f, jobs))
+
+
+def _bakery(seed, noise, fills=None, jitter=0.0):
+    from . import scenes
+    from .robot import sim_robot
+
+    rng = np.random.default_rng(1000 + seed)
+    m, p = scenes.bakery()
+    for q in p:
+        if jitter and q.name in ("flour", "water", "salt_yeast"):  # the person does not put things back exactly
+            q.pos = (q.pos[0] + rng.uniform(-jitter, jitter), q.pos[1] + rng.uniform(-jitter, jitter), q.pos[2])
+            q.yaw += rng.uniform(-5, 5)
+    return sim_robot(m, p, visuals=False, fills=scenes.FILLS["bakery"] if fills is None else fills, noise=noise, seed=seed), rng
+
+
+def _loaf(k):
+    import tempfile
+
+    from .bake import WATER, Baker
+
+    r, rng = _bakery(k, 0.0015, jitter=0.006)
+    flour, stiff = float(rng.choice([300, 350, 400, 450, 500])), float(rng.uniform(2.5, 7.5))
+    w, g_ = r.world, r.world.grains
+    g_.stiff = stiff
+    skip = [0.0]
+    r.baker = Baker(r, path=Path(tempfile.mkdtemp()) / "bread.json", clock=lambda: skip[0] + w.t, notify=lambda m: None)
+    calls, msg = 1, []
+    x = r.do("bread", action="start", flour_g=flour)
+    while not x["ok"] and calls < 4:  # a person says "next" again
+        msg.append(x["msg"])
+        calls += 1
+        x = r.do("bread", action="next")
+    row = dict(flour_set=flour, stiffness=round(stiff, 1), minutes=round(w.t / 60, 1), flour=round(g_.grams("bowl", 0), 1), water=round(g_.grams("bowl", 1), 1), water_set=round(flour * WATER), mixed=x["ok"])
+    if x["ok"]:
+        skip[0] += 1801
+        x = r.do("bread", action="next")
+        msg += [] if x["ok"] else [x["msg"]]
+    return dict(**row, ok=x["ok"], helps=calls - 1, spilled=round(g_.spilled(), 1), unmixed=round(g_.unmixed("bowl"), 2), msg=msg)
+
+
+def bread(n=24):
+    """Whole mixing sequences with random recipe, dough stiffness, jar positions and camera noise."""
+    rows = _pool(_loaf, range(n))
+    err = lambda k: [round(q[k] - q[k + "_set"], 1) for q in rows if q["mixed"]]  # noqa: E731
+    return dict(n=n, ok=sum(q["ok"] for q in rows), without_help=sum(q["ok"] and not q["helps"] for q in rows), minutes=round(float(np.mean([q["minutes"] for q in rows])), 1),
+                flour_error_g=err("flour"), water_error_g=err("water"), spilled_g=[q["spilled"] for q in rows], unmixed=[q["unmixed"] for q in rows], rows=rows)
+
+
+def _pour(job):
+    jar, grams, seed = job
+    r, _ = _bakery(seed, 0.0015, jitter=0.006)
+    x = r.do("pick", name=jar)
+    x = r.do("pour", grams=grams) if x["ok"] else x
+    return dict(jar=jar, set=grams, got=round(r.world.grains.grams("bowl"), 1), spilled=round(r.world.grains.spilled(), 1), ok=x["ok"], msg=x["msg"])
+
+
+def pours():
+    """Pouring to a weight, scale with 0.5 g noise and 0.1 s delay."""
+    rows = _pool(_pour, [(j, g_, s) for j, gs in (("water", (50, 100, 200, 300)), ("flour", (50, 100, 200, 300, 400))) for g_ in gs for s in range(4)])
+    e = lambda j: np.array([q["got"] - q["set"] for q in rows if q["jar"] == j])  # noqa: E731
+    return dict(rows=rows, ok=sum(q["ok"] for q in rows), n=len(rows), **{f"{j}_error_g": dict(mean=round(float(e(j).mean()), 1), worst=round(float(np.abs(e(j)).max()), 1)) for j in ("water", "flour")})
+
+
+def _stir(stiff):
+    r, _ = _bakery(0, 0.001, fills=[("bowl", "water", 350), ("bowl", "flour", 500)])
+    w, g_ = r.world, r.world.grains
+    g_.stiff = stiff
+    r.runner.wait(1)
+    r.do("pick", name="spoon")
+    F, t0, u0 = [], w.t, g_.unmixed("bowl")
+    orig = r._tip_force
+
+    def spy(a, tip, ext):
+        f = orig(a, tip, ext)
+        F.append((g_.drag + g_.push, f))
+        return f
+
+    r._tip_force = spy
+    x = r.do("stir", turns=24)
+    t1 = w.t
+    F = np.array(F) if F else np.zeros((1, 2))
+    smooth = np.convolve(F[:, 0], np.ones(25) / 25, "same")
+    held = bool(r.held)
+    return dict(stiffness=stiff, ok=x["ok"], msg=x["msg"], seconds=round(t1 - t0), force_p95=round(float(np.percentile(smooth, 95)), 1), before=round(u0, 2), unmixed=round(g_.unmixed("bowl"), 2), spilled=round(g_.spilled(), 1), spoon_held=held)
+
+
+def stirring():
+    """The same 24 turns in dough from soft to far too stiff. Stiffness: drag on the spoon at 10 cm/s."""
+    return dict(rows=_pool(_stir, [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 11.0, 14.0]))
+
+
+ALL = dict(vision=vision, calibration=calibration, payload=payload, backlash=backlash, cycles=cycles, duo=duo, budget=error_budget, response=response, pours=pours, stirring=stirring, bread=bread)
 
 
 def main(names):
@@ -317,7 +418,7 @@ def main(names):
         t = time.time()
         d[n] = ALL[n](twin_span=d["backlash"]["twin"]["span_deg"]) if n == "budget" and "backlash" in d else ALL[n]()
         OUT.write_text(json.dumps(d))
-        show = {k: v for k, v in d[n].items() if k not in ("continuous", "brief", "r", "z")} if n != "backlash" else {k: (v["span_deg"], v["tip_mm"]) for k, v in d[n].items()}
+        show = {k: v for k, v in d[n].items() if k not in ("continuous", "brief", "r", "z", "rows")} if n != "backlash" else {k: (v["span_deg"], v["tip_mm"]) for k, v in d[n].items()}
         print(f"{n} ({time.time() - t:.0f} s): {show}")
 
 

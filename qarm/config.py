@@ -56,6 +56,14 @@ def save_kitchen(items):
     (CONF / "kitchen.json").write_text(json.dumps({p.name: dict(pos=[round(x, 4) for x in p.pos], yaw=round(p.yaw, 2)) for p in items}, indent=1))
 
 
+def load_buttons() -> dict:
+    """Buttons and switches the person has shown: name -> (fingertip position, tool rotation)."""
+    import numpy as np
+
+    f = CONF / "buttons.json"
+    return {k: (np.array(v["p"]), np.array(v["R"])) for k, v in json.loads(f.read_text()).items()} if f.exists() else {}
+
+
 def token(rotate=False) -> str:
     f = CONF / "token"
     if f.exists() and not rotate:

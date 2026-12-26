@@ -338,7 +338,7 @@ class Kitchen:
         self._run(a, up[::-1], 0.35)
         self.runner.wait(0.3)
         bias = a.ext.copy()
-        dt, k, speed, t, f, forces, over, crawl = 0.02, 0.0, 0.03, 0.0, 0.0, [], 0.0, 0.0
+        dt, k, speed, t, f, forces, over, crawl = 0.02, 0.0, 0.013, 0.0, 0.0, [], 0.0, 0.0
         step_m = np.linalg.norm(np.diff([at(i) for i in range(n + 1)], axis=0), axis=1)
         try:
             while t < seconds and (turns is None or k / n * 3 < turns):
@@ -385,12 +385,15 @@ class Kitchen:
         return ok(f"stirred for {t:.0f} s", turns=round(k / n * 3, 1), force_n=round(float(np.percentile(half, 90)), 1))
 
     def _tip_force(self, a, tip, ext) -> float:
-        """Size of the push on the spoon end that best explains the motor torques [N]."""
+        """Size of the push on the spoon end [N]."""
+        return float(np.linalg.norm(self._tip_push(a, tip, ext)))
+
+    def _tip_push(self, a, tip, ext) -> np.ndarray:
+        """Push of the arm at a point `tip` (seen from the TCP, world axes) that best explains the motor torques [N]."""
         J = kin.jacobian(a.state.q)
         m = self.mounts[a.name]
         t = kin.rz(math.radians(m.yaw)).T @ tip
         S = np.array([[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]])
         Jt = J[:3] - S @ J[3:]
         W = np.array([0.6, 0.5, 0.8, 4.0, 3.0, 4.0]) ** 2  # trust the direct-drive wrist, geared joints hide small forces
-        f = np.linalg.solve((Jt * W) @ Jt.T + 0.003 * np.eye(3), (Jt * W) @ ext)
-        return float(np.linalg.norm(f))
+        return kin.rz(math.radians(m.yaw)) @ np.linalg.solve((Jt * W) @ Jt.T + 0.003 * np.eye(3), (Jt * W) @ ext)

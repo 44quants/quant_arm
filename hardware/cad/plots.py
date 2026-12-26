@@ -102,6 +102,26 @@ def stress(d):
     save(f, "stress")
 
 
+def bread(p):
+    """Two panels: pour error per target, and what happens as dough gets stiffer."""
+    f, (a, b) = plt.subplots(1, 2, figsize=(10.4, 3.9), gridspec_kw=dict(wspace=0.28))
+    for jar, col, dx in (("water", BLUE, -5), ("flour", ORANGE, 5)):
+        q = [r for r in p["pours"]["rows"] if r["jar"] == jar]
+        a.plot([r["set"] + dx for r in q], [r["got"] - r["set"] for r in q], "o", ms=7, mfc=col, mec="white", mew=1, label=jar)
+    a.axhline(0, color=SOFT, lw=1)
+    a.set(xlabel="asked for [g]", ylabel="error [g]", title="Pouring to a weight (simulated)", ylim=(-12, 12))
+    a.grid(axis="y", color=LINE, lw=0.8)
+    a.legend(frameon=False, loc="upper left", ncol=2, handletextpad=0.1)
+    q = p["stirring"]["rows"]
+    good, bad = [r for r in q if r["ok"]], [r for r in q if not r["ok"]]
+    b.plot([r["stiffness"] for r in good], [r["seconds"] for r in good], "o-", color=BLUE, lw=2, ms=7, mec="white", mew=1, label="24 turns done")
+    b.plot([r["stiffness"] for r in bad], [r["seconds"] for r in bad], "X", color=ORANGE, ms=9, mec="white", mew=1, label="arm gives up and says so")
+    b.set(xlabel="drag of the dough on the spoon at 10 cm/s [N]", ylabel="time [s]", title="Stiffer dough, slower spoon (simulated)", ylim=(0, None), xlim=(0, 15))
+    b.grid(axis="y", color=LINE, lw=0.8)
+    b.legend(frameon=False, loc="upper right")
+    save(f, "bread")
+
+
 def calibration(c):
     f, ax = plt.subplots(figsize=(7.2, 2.7))
     b, a = c["before_mm"], c["after_mm"]
@@ -120,6 +140,8 @@ if __name__ == "__main__":
     payload(p["payload"])
     backlash(p["backlash"])
     calibration(p["calibration"])
+    if "bread" in p:
+        bread(p)
     stress(json.loads((D / "fea.json").read_text()))
     if (D / "llm_bench.json").exists():
         bench(json.loads((D / "llm_bench.json").read_text()))

@@ -181,6 +181,7 @@ function setProps(list) {
       const green = new THREE.MeshStandardMaterial({ color: 0x3f9b3a, roughness: 0.6 }); add(cyl(0.0014, 0.05), green, 0, 0, h + 0.022);
       for (let k = 0; k < 7; k++) { const a = k * 2.4, l = add(new THREE.SphereGeometry(1, 16, 10), green, 0.012 * Math.cos(a), 0.012 * Math.sin(a), h + 0.02 + 0.005 * k); l.scale.set(0.015, 0.008, 0.0016); l.rotation.set(0, -0.4, a, "ZYX"); }
     }
+    else if (p.kind === "button") { add(new THREE.BoxGeometry(2 * s[0], 2 * s[1], 2 * s[2] - 0.006), mat, 0, 0, -0.003); add(cyl(0.011, 0.006), new THREE.MeshStandardMaterial({ color: 0xf2591a, roughness: 0.4 }), 0, 0, s[2] - 0.003); }
     else kitchen(p, add, cyl, mat);
     if (p.pose) setPose(g, p.pose); scene.add(g); props[p.name] = g; g.userData.name = p.label || p.name.replaceAll("_", " ");
   }
@@ -479,7 +480,7 @@ function frame(now) {
 [GEO, STEPS] = await Promise.all([loadPack(), DEMO ? DEMO.steps : fetch("assets/steps.json").then((r) => r.json())]);
 LIM = [[-150, 150], [-55, 90], [-15, 145], [-165, 165], [-95, 115], [-165, 165]].map((r) => r.map((d) => d / 57.29578));
 buildSliders(); listParts();
-globalThis.qarm = { show, showStep, explode, cam, orbit, get arms() { return arms; }, setT: (t) => { stepT = t; }, playClip };
+globalThis.qarm = { show, showStep, explode, cam, orbit, get arms() { return arms; }, setT: (t) => { stepT = t; }, playClip, seek: (t) => { clipT = t; } };
 if (DEMO) {
   status("simulation demo"); arms.a1 = new ArmView(GEO); cur = "a1"; arms.a1.set(HOME, 0.03);
   $("#clips").append(...DEMO.clips.map((c) => { const b = el("button", "", c.title); b.onclick = () => playClip(c, b); return b; }));

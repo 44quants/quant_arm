@@ -41,7 +41,7 @@ def _tool(name, desc, props=None, req=()):
         "type": "object", "properties": props or {}, "required": list(req)}}}
 
 
-def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False, kitchen: bool = False) -> list[dict]:
+def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False, kitchen: bool = False, house: bool = True) -> list[dict]:
     two = len(arms) > 1
     A = {"arm": {"type": "string", "enum": arms, "description": "which arm; leave out to let the robot choose"}} if two else {}
     S, N = {"type": "string"}, {"type": "number"}
@@ -58,8 +58,15 @@ def tools(arms: list[str], vision: bool, pump: bool, eyes: bool = False, kitchen
         _tool("guide", "Let the person move the arm by hand (on), or hold still again (off).", {"on": {"type": "boolean"}, **A}, ["on"]),
         _tool("teach", "Record a movement that the person shows by hand.", {"name": S, "seconds": N, **A}, ["name"]),
         _tool("replay", "Repeat a movement learned with teach.", {"name": S}, ["name"]),
+        _tool("remind", "Tell the person something later, for example when the tea is ready.", {"minutes": N, "text": S}, ["minutes", "text"]),
         _tool("home", "Return to the resting pose.", A),
     ]
+    if house:
+        t += [
+            _tool("wipe", "Wipe a rectangle of the table with the held sponge or cloth. The area must be free: move things away first.", {"x1": N, "y1": N, "x2": N, "y2": N, **A}, ["x1", "y1", "x2", "y2"]),
+            _tool("press", "Push a button or switch with the fingertip. The gripper must be empty.", {"name": S, **A}, ["name"]),
+            _tool("learn_button", "The person has put the closed fingertip on a button: remember it under this name.", {"name": S, **A}, ["name"]),
+        ]
     if pump:
         t.append(_tool("water", "Water a potted plant.", {"name": S, "ml": {**N, "description": "5 to 200, usually 30 to 60"}}, ["name", "ml"]))
     if kitchen:
@@ -115,6 +122,8 @@ class Agent:
             if o["what"].replace(" ", "_") != o["name"]:
                 t += f" ({o['what']})"
             rows.append(t)
+        if self.robot.buttons:
+            rows.append("Buttons I was shown: " + ", ".join(self.robot.buttons))
         held = [f"{a} holds {v['holding'] or 'nothing'}" for a, v in s["arms"].items()]
         return "Scene now:\n" + "\n".join(rows or ["- the table is empty"]) + "\n" + "; ".join(held)
 

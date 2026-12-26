@@ -54,6 +54,18 @@ def duo():
     ]
 
 
+def home():
+    """Household corner: a sponge, a coffee machine button, small things that lie around."""
+    return ONE, [
+        Prop("sponge", "box", (0.20, 0.22, 0.0175), (0.042, 0.029, 0.0175), "0.96 0.80 0.16 1", 0.02, yaw=48, tags=("soft",)),
+        Prop("coffee_button", "button", (0.30, -0.24, 0.035), (0.03, 0.03, 0.035), "0.16 0.17 0.19 1", fixed=True, label="coffee machine button"),
+        Prop("remote", "box", (0.30, 0.03, 0.010), (0.022, 0.048, 0.010), "0.10 0.10 0.12 1", 0.08, yaw=20, label="remote control"),
+        Prop("espresso_cup", "cylinder", (0.37, 0.12, 0.028), (0.026, 0.028), "0.92 0.92 0.88 1", 0.09, label="espresso cup"),
+        Prop("pill_box", "box", (0.25, -0.07, 0.012), (0.018, 0.028, 0.012), "0.20 0.45 0.80 1", 0.03, yaw=-15, label="pill box"),
+        tray("tray", 0.13, -0.24, hx=0.075, hy=0.06),
+    ]
+
+
 def bakery():
     """Bread station: bowl on a scale, flour, water, a cup with salt and yeast, a spoon in its stand and a lid."""
     steel, clear, green = "0.72 0.74 0.77 1", "0.80 0.88 0.94 0.35", "0.18 0.48 0.40 1"
@@ -73,4 +85,4 @@ def bakery():
 
 FILLS = {"bakery": [("flour", "flour", 520), ("water", "water", 390), ("salt_yeast", "salt", 11)]}
 
-SCENES = {"workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo, "bakery": bakery}
+SCENES = {"workshop": workshop, "cubes": cubes, "plants": plants, "duo": duo, "home": home, "bakery": bakery}

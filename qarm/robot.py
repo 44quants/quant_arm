@@ -16,6 +16,7 @@ import numpy as np
 from . import geometry as g, plan
 from . import kin, mjcf
 from .arm import Arm, ArmFault, Runner
+from .house import WIPERS, Household, Reminders
 from .kitchen import Kitchen, rot
 from .result import SkillError, fail, ok
 from .motion import Trajectory, Unreachable, line
@@ -27,7 +28,7 @@ TIP = 0.009  # fingertip beyond the TCP
 SPEEDS = {"slow": 0.35, "normal": 0.75, "fast": 1.0}
 
 
-class Robot(Kitchen):
+class Robot(Kitchen, Household):
     def __init__(self, arms: list[Arm], mounts, runner: Runner, perceive: Callable[[], list[Obj]]):
         self.arms = {a.name: a for a in arms}
         self.mounts = {m.name: m for m in mounts}
@@ -44,6 +45,7 @@ class Robot(Kitchen):
         self.eyes: dict = {}  # arm -> wrist camera
         self.faces = None  # qarm.faces.Faces, loaded on first use
         self.places: dict[str, tuple] = {}  # tool -> grip pose where it was first taken from
+        self.reminders, self.buttons = Reminders(), {}
         self.memory = None  # qarm.vision.WorldModel when the arm sees with its camera
 
     # ---- scene -----------------------------------------------------------------
@@ -324,7 +326,8 @@ class Robot(Kitchen):
     def _pick(self, a: Arm, o: Obj, p, R, pre, at, opening, force):
         self.on_event(f"{a.name}: reaching for {o.name}")
         fragile = o.info.get("fragile")
-        force = force or (6.0 if fragile else 40.0 if o.info.get("grip", {}).get("keyed") else 22.0)
+        soft = any(w in f"{o.name} {o.label}".lower() for w in WIPERS)
+        force = force or (6.0 if fragile else 10.0 if soft else 40.0 if o.info.get("grip", {}).get("keyed") else 22.0)
         self._grip(a, opening, wait=False)
         self._sync()  # the free-space move must also avoid the target itself
         self.plan.d.qpos[self.plan.jadr[a.name]] = opening / 2
@@ -408,7 +411,9 @@ class Robot(Kitchen):
                         continue  # tall things would topple
                     Rt = T @ Ro
                     poses.append((Rt, np.array([sum(abs(Rt[i, n]) * s[n] / 2 for n in range(3)) for i in range(3)])))
-        for Ro, half in poses:
+        # first the best spots for every way to hold it, then some spread over the rest of the tray
+        rounds = [(P, wave) for wave in ((slice(0, 4), slice(4, None, 7)) if target is not None and target.kind == "tray" else (slice(0, 4),)) for P in poses]
+        for (Ro, half), wave in rounds:
             if target is None:
                 spots = [(x / 100, y / 100, 0.0)]
             else:
@@ -418,7 +423,7 @@ class Robot(Kitchen):
             if R1[2, 2] > -0.05:  # the gripper would have to come from below
                 continue
             c = R1 @ h["p"]
-            for tx, ty, support in spots[:4]:
+            for tx, ty, support in spots[wave][:4]:
                 p1 = np.array([tx - c[0], ty - c[1], support + half[2] - c[2] + 0.004])
                 if target is None or target.kind == "tray":  # fingers may reach below a thin object
                     p1[2] = max(p1[2], support + 0.003 - TIP * R1[2, 2])

@@ -109,8 +109,11 @@ def record_bread(title, mounts, props, r):
     def event(m):
         t = m.split(": ", 1)[-1].split(",")[0]
         st["gap"] = 0.14 if t.startswith("pouring") else 0.40 if t.startswith("stirring") else 0.24
-        if t in SAY and (not caps or caps[-1][1] != SAY[t]):
-            caps.append([round(len(X) / FPS, 2), SAY[t]])
+        say = SAY.get(t)
+        if t == "reaching for water" and len(caps) > 2:
+            say = "More flour slid in than planned, so the arm adds water to match"
+        if say and (not caps or caps[-1][1] != say):
+            caps.append([round(len(X) / FPS, 2), say])
 
     def hook():
         if w.t < st["next"]:

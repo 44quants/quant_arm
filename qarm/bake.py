@@ -56,7 +56,8 @@ class Baker:
         st = self.s.get("stage")
         if st in (None, "done"):
             return fail("no bread is in progress; use start")
-        if self.s.get("ready_at", 0) > self.clock() + 60:
+        early = 4 * 3600 if st == "shape" else 60  # the person may judge the rise by eye
+        if self.s.get("ready_at", 0) > self.clock() + early:
             return fail(f"too early: {self.text()}")
         return dict(mix=self._mix, fold=self._fold, shape=self._shaped, oven=self._in_oven, uncover=self._uncovered)[st]()
 
@@ -87,6 +88,7 @@ class Baker:
                 ("first flour", lambda: self._add("flour", half, 1)),
                 ("first stir", lambda: self._stir(9)),
                 ("rest of the flour", lambda: self._add("flour", s["flour"] - half, 2)),
+                ("water correction", self._trim),
                 ("stir", lambda: self._stir(30)),
                 ("cover", self._cover)]
         while s["step"] < len(plan):
@@ -101,7 +103,7 @@ class Baker:
             self._save()
         self.robot.do("home")
         self._wait("fold", 30, "stir the dough once more")
-        return ok(f"dough is mixed and covered: {s['flour']:.0f} g flour, {s['water']:.0f} g water. I will remind you in 30 minutes for one more stir", log=[x[1:] for x in s["log"]])
+        return ok(f"dough is mixed and covered: {s['in']['flour']:.0f} g flour, {s['in']['water']:.0f} g water. I will remind you in 30 minutes for one more stir", log=[x[1:] for x in s["log"]])
 
     def _fold(self):
         do = self.robot.do
@@ -110,7 +112,8 @@ class Baker:
             if not r["ok"]:
                 return r
         r = self._stir(8)
-        if not r["ok"]:
+        stiff = not r["ok"] and "too stiff" in r["msg"]  # it is mixed already, so this is no reason to stop
+        if not r["ok"] and not stiff:
             return r
         r = self._cover()
         if not r["ok"]:
@@ -118,7 +121,7 @@ class Baker:
         do("home")
         hours = min(18.0, max(7.0, 12.0 * 2 ** ((21 - self.s["room"]) / 8)))  # yeast doubles its pace every 8 degrees or so
         self._wait("shape", hours * 60, "tip the dough out, shape it, let it rest 40 minutes and heat the oven with the pot to 230 C")
-        return ok(f"stirred again and covered. Now it rises for about {hours:.0f} hours at {self.s['room']:.0f} C")
+        return ok(("the dough was too firm for a second stir, fold it by hand if you like; it is covered. " if stiff else "stirred again and covered. ") + f"Now it rises for about {hours:.0f} hours at {self.s['room']:.0f} C")
 
     # ---- the person's part: the arm only keeps the time --------------------------------------------------
     def _shaped(self):
@@ -185,12 +188,25 @@ class Baker:
         r = self._hold(jar)
         if not r["ok"]:
             return r
+        before = self._grams()
         for _ in range(2):
             r = self.robot.do("pour", grams=max(goal - self._grams(), 2))
             if not r["ok"] or goal - self._grams() < max(4, 0.015 * grams):
                 break
+        s.setdefault("in", {})[jar] = s.get("in", {}).get(jar, 0) + self._grams() - before
         b = self.robot.do("put_back")
         return r if not r["ok"] else b if not b["ok"] else r
+
+    def _trim(self):
+        """A nearly empty jar can drop its last flour at once. The scale knows, so water follows the real amount."""
+        got = self.s.get("in", {})
+        more = got.get("flour", 0) * WATER - got.get("water", 0)
+        if more < 8:
+            return ok("flour and water match")
+        r = self._add("water", more, 3)
+        if not r["ok"] and not self.robot.held:
+            return ok(f"dough is {more:.0f} g of water short, a little firm but fine")
+        return ok(f"{more:.0f} g more water, because more flour went in") if r["ok"] else r
 
     def _empty(self, jar):
         r = self._hold(jar)
