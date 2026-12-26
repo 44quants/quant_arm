@@ -121,6 +121,12 @@ def run(model: str, runs=1, only: str | None = None, think: str | bool = False, 
             continue
         for k in range(runs):
             mounts, props = scenes.SCENES[t.scene]()
+            if seed != 100 and t.scene != "bakery":  # another table: things lie a little differently
+                rng = np.random.default_rng([seed, k, TASKS.index(t)])
+                for p in props:
+                    if not p.fixed and p.kind != "tray" and p.name not in ("sensor_board", "pcb_stand", "beam"):
+                        p.pos = (p.pos[0] + rng.uniform(-0.01, 0.01), p.pos[1] + rng.uniform(-0.01, 0.01), p.pos[2])
+                        p.yaw += rng.uniform(-25, 25)
             r = sim_robot(mounts, props, noise=noise, seed=seed + k, fills=scenes.FILLS.get(t.scene, ()))
             tmp = tempfile.TemporaryDirectory(prefix="qarm-")
             if t.scene == "bakery":

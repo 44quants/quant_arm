@@ -80,7 +80,14 @@ How hard is *your* dough to stir? I found no measurements, so the simulation ass
 
 Flour, water and dough are simulated as about 2000 grains that flow, stick together and push back on spoon and jar.
 
-BREAD_RESULTS
+| Test | Result (simulated) |
+|---|---|
+| 24 complete doughs, 300 to 450 g of flour, jars up to 6 mm off, dough from 2.7 to 6.8 N | 24 finished without help, 8.5 minutes on average, nothing spilled |
+| Water in the finished dough | 67 to 72 % of the flour (goal 70 %) |
+| 36 single pours of 50 to 400 g | all within 5 g |
+| Flour in a whole dough | usually within 5 g, up to 32 g too much with 450 g loaves. The arm then adds water to match |
+| Dough of 9 N and stiffer | the arm stops, keeps hold of the spoon and says so |
+| Dough that is far too stiff (18 N) | the spoon slips out of the fingers. Up to 22 g spilled |
 
 The simulation says nothing about taste, gluten, dust, or how evenly the last streaks of flour mix. Look into the bowl before you cover it for the night.
 

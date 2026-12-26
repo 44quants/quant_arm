@@ -62,7 +62,15 @@ Also: [comparison with PAR6](docs/par6-comparison.md), [notes for contributors](
 
 | Simulated test | Result |
 |---|---|
-EVIDENCE
+| 100 times pick and place in a row | 100 succeeded, 8.5 s each |
+| Finding 40 objects by camera and picking them up | 40 of 40, 0.9 mm typical error |
+| 90 plain-language tasks with qwen3.8 27B | FRESH |
+| 24 bread doughs from jar to covered bowl | 24 without help, nothing spilled |
+| Pouring 50 to 400 g of water or flour, 36 times | all within 5 g |
+| Two arms passing something on, carrying together | 20 of 20, 20 of 20 |
+| Self-calibration | fingertip error from 11 mm to 0.4 mm |
+| Play in the large joints | 1.11° with one servo, 0.21° with two |
+| Weakest printed part at peak load | safety factor 2.1 |
 
 Raw data: [`docs/data/`](docs/data). Run it yourself: `uv run python -m qarm.proofs`.
 

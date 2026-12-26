@@ -59,7 +59,7 @@ def bench(b):
     for i, n in zip(y, names):
         x = 100 * b[n]["passed"] / b[n]["total"]
         ax.text(x + 1.2, i, f"{b[n]['passed']} / {b[n]['total']}   {b[n]['llm_s_per_call']:.1f} s per call", va="center", fontsize=9)
-    ax.set_yticks(y, [n.split(" seed=")[0] + "\nnew random layouts" if " seed=" in n else n for n in names])
+    ax.set_yticks(y, [n.split(" seed=")[0] + "\nobjects moved and turned" if " seed=" in n else n for n in names])
     ax.tick_params(axis="y", length=0, labelcolor=INK)
     ax.set(xlim=(0, 128), xlabel="tasks done correctly [%]", title="Plain-language tasks by local model (simulated arm)", xticks=[0, 25, 50, 75, 100])
     ax.spines["left"].set_visible(False)
@@ -118,7 +118,7 @@ def bread(p):
     b.plot([r["stiffness"] for r in bad], [r["seconds"] for r in bad], "X", color=ORANGE, ms=9, mec="white", mew=1, label="arm gives up and says so")
     b.set(xlabel="drag of the dough on the spoon at 10 cm/s [N]", ylabel="time [s]", title="Stiffer dough, slower spoon (simulated)", ylim=(0, None), xlim=(0, 15))
     b.grid(axis="y", color=LINE, lw=0.8)
-    b.legend(frameon=False, loc="upper right")
+    b.legend(frameon=False, loc="upper left")
     save(f, "bread")
 
 

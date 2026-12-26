@@ -74,7 +74,7 @@ def token(rotate: bool = typer.Option(False, "--rotate", help="make a new token;
 @app.command()
 def bench(model: list[str] = typer.Option([], help="repeat to compare models"), runs: int = 1, only: Optional[str] = None,
           think: str = typer.Option("off", help="off, low, medium, high"), out: Path = Path("docs/data/llm_bench.json"),
-          seed: int = typer.Option(100, help="other numbers give other camera noise and soil values")):
+          seed: int = typer.Option(100, help="any other number moves and turns the objects a little and gives other camera noise")):
     """Natural-language task benchmark, judged on the physics state."""
     from .bench import main
 

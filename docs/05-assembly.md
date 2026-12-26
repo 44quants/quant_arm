@@ -4,7 +4,7 @@
 
 ## Before the first screw
 
-1. **Number the servos, one at a time.** New servos all have the number 1, so two of them on one cable cannot be told apart. Connect a single servo to the adapter and run `uv run qarm setup-servo 1`. The servo gets its number and settings and turns to its middle. Write the number on it. Repeat for 2 to 10.
+1. **Number the servos, one at a time.** New servos all have the number 1, so two of them on one cable cannot be told apart. For this, plug the still uncut power brick straight into the round socket of the adapter and set its jumper to USB (B). Connect a single servo and run `uv run qarm setup-servo 1`. The servo gets its number and settings and turns to its middle. Write the number on it. Repeat for 2 to 10.
 2. **Do not turn the horns afterwards.** The middle position is what makes the joints fit.
 3. Melt in all brass inserts and remove all support material.
 4. Lay out the screws by length. An M3 screw that is too long can break a servo horn.

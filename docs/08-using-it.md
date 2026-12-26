@@ -54,8 +54,10 @@ The gripper holds bare boards down to 1 mm by their edges, at 6 N for anything m
 
 Each task is one plain sentence, judged by where things really ended up in the physics simulation.
 
-- **qwen3.8 27B** is the default. It needs about 20 GB of graphics memory.
-- **qwen3.5 4B** is enough for simple commands, and runs on small computers.
+- **qwen3.8 27B** is the default. It needs about 20 GB of graphics memory and decides in less than a second per step.
+- **qwen3.5 4B** did 27 of 30. It is a good choice for a small computer and fails at jobs that need thinking ahead, such as swapping two things.
+- **gemma4 e2b** is too weak for daily use.
+- The first row of the 27B model was measured on the layouts I also used to find and fix errors. The row "objects moved and turned" was measured afterwards and is the fairer one.
 - Whatever you choose, the skills keep it safe: a bad plan leads to a refusal and not to a crash.
 
 Compare your own models: `uv run qarm bench --model name1 --model name2 --runs 3`.
