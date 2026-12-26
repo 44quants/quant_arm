@@ -171,6 +171,64 @@ def arm_xml(m: Mount, visuals=True) -> tuple[str, str, str]:
     return body, "\n".join(act), "\n".join(ex)
 
 
+GRIP = (0.011, 0.009, 0.024)  # half size of the printed grip block that every kitchen tool carries
+TILT = 12.0  # deg, the grooves point down a little: a level gripper would sit at the edge of the wrist's range
+KEY = 0.0073  # half height of the groove in a keyed block: the finger sits between two shoulders, so a
+#               long tool cannot pivot; friction alone gives way at about 4 N on a 15 cm spoon
+WALL = 0.003
+
+
+def grip_of(p: Prop) -> dict | None:
+    """Where and how to hold a tool: block centre in object coordinates and the gripper pitches allowed."""
+    if p.kind == "jar":  # handle on the +x side of the jar
+        big = p.size[0] > 0.03
+        return dict(pos=(p.size[0] + WALL + 0.027, 0.0, 0.0), pitch=(90 + TILT,) if big else (96, 102, 90, 108), dirs=(math.pi,), keyed=-1 if big else 0, width=0.034 if big else 0.018)
+    if p.kind == "spoon":  # block at the top of the shaft
+        return dict(pos=(0.0, 0.0, p.size[2] - GRIP[2]), pitch=(90 + TILT,), dirs=(0,), keyed=1, width=0.034, exit=(-0.075, 0.0, 0.012))  # the stand is open towards the arm
+    if p.kind == "lid":
+        return dict(pos=(0.0, 0.0, p.size[1] + GRIP[2] - 0.001), pitch=(120, 112, 128, 104, 136), dirs=(0, math.pi / 2, math.pi, -math.pi / 2))
+    return None
+
+
+def _block(name, at, keyed):
+    """Grip block. keyed = -1 / +1: with grooves for fingers that come along -x / +x, 12 deg downwards."""
+    x, y, z = at
+    c, fr = 'rgba="0.95 0.45 0.1 1"', 'friction="1.0 0.01 0.0005" condim="4" solref="0.006 1"'
+    s = f'<geom name="{name}_g" class="prop" type="box" size="{GRIP[0]} {GRIP[1]} {GRIP[2]}" pos="{x} {y} {z}" {c} mass="0.012" {fr}/>'
+    if not keyed:
+        return s
+    s += f'<body name="{name}_key" pos="{x} {y} {z}" euler="0 {TILT if keyed > 0 else -TILT} 0">'
+    # MuJoCo's contact stiffness scales with the (tiny) mass; plastic does not give way like that
+    hard = 'priority="2" solref="0.004 1" solimp="0.99 0.9995 0.0003"'
+    cx = -0.004 if keyed > 0 else 0.004
+    for sy in (1, -1):  # flat walls hold, the round edge outside stands for the chamfer that guides the finger in
+        for sz in (1, -1):
+            q = f'{sz * (KEY + 0.0035):.5f}'
+            s += f'<geom class="prop" type="box" size="0.014 0.0045 0.0035" pos="{cx} {sy * (GRIP[1] + 0.0045)} {q}" {c} mass="0.002" friction="0.4 0.005 0.0001" {hard}/>'
+            s += f'<geom class="prop" type="capsule" size="0.0035" fromto="{cx - 0.012} {sy * (GRIP[1] + 0.009)} {q} {cx + 0.012} {sy * (GRIP[1] + 0.009)} {q}" {c} mass="0.001" friction="0.3 0.005 0.0001" {hard}/>'
+    return s + "</body>"
+
+
+def solids_of(p: Prop) -> list | None:
+    """Boxes (centre, half size) for the path planner where one bounding box would be too coarse."""
+    if p.kind == "rack":  # spoon stand: foot, post, two prongs that carry the grip block
+        hx, hy, hz = p.size
+        return [((0, 0, -hz + 0.005), (hx, hy, 0.005)), ((hx - 0.006, 0, 0), (0.006, 0.02, hz)),
+                ((-0.002, 0.0105, hz - 0.004), (hx - 0.010, 0.0035, 0.004)), ((-0.002, -0.0105, hz - 0.004), (hx - 0.010, 0.0035, 0.004))]
+    return None
+
+
+def _ring(r, hh, rgba, mass, n=20, t=WALL / 2):
+    """Open cylinder of n flat staves plus a floor."""
+    fr = 'friction="0.6 0.005 0.0001"'
+    s = f'<geom class="prop" type="cylinder" size="{r + WALL} {t}" pos="0 0 {-hh + t}" rgba="{rgba}" mass="{mass * 0.4}" {fr}/>'
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        s += (f'<geom class="prop" type="box" size="{t} {(r + t) * math.tan(math.pi / n) + 0.0004:.5f} {hh}" pos="{(r + t) * math.cos(a):.5f} {(r + t) * math.sin(a):.5f} 0" '
+              f'euler="0 0 {math.degrees(a):.2f}" rgba="{rgba}" mass="{mass * 0.6 / n:.6f}" {fr}/>')
+    return s
+
+
 def prop_xml(p: Prop) -> str:
     x, y, z = p.pos
     fr = 'friction="1.0 0.01 0.0005" condim="4" solref="0.006 1"'
@@ -194,6 +252,30 @@ def prop_xml(p: Prop) -> str:
         o += f'<geom class="prop" type="box" size="{hx} {hy} 0.002" pos="0 0 {-hz + 0.002}" rgba="{p.rgba}" mass="{p.mass}"/>'
         for px, py, sx, sy in ((hx, 0, 0.0015, hy), (-hx, 0, 0.0015, hy), (0, hy, hx, 0.0015), (0, -hy, hx, 0.0015)):
             o += f'<geom class="prop" type="box" size="{sx} {sy} {hz}" pos="{px} {py} 0" rgba="{p.rgba}" mass="{p.mass / 4}"/>'
+    elif p.kind in ("jar", "bowl"):  # size = (inner radius, half height); jars carry a clip-on handle
+        o += _ring(p.size[0], p.size[1], p.rgba, p.mass)
+        if p.kind == "jar":
+            o += _block(p.name, grip_of(p)["pos"], grip_of(p)["keyed"])
+            for z in (-GRIP[2] + 0.004, GRIP[2] - 0.004):
+                o += f'<geom class="prop" type="box" size="0.010 {GRIP[1]} 0.004" pos="{p.size[0] + WALL + 0.009} 0 {z}" rgba="0.95 0.45 0.1 1" mass="0.004"/>'
+    elif p.kind == "spoon":  # size = (half width, half width, half length)
+        h = p.size[2]
+        o += _block(p.name, (0, 0, h - GRIP[2]), 1)
+        o += f'<geom class="prop" type="capsule" fromto="0 0 {h - 2 * GRIP[2]} 0 0 {-h + 0.02}" size="0.004" rgba="{p.rgba}" mass="0.02"/>'
+        o += f'<geom class="prop" type="ellipsoid" size="0.016 0.016 0.018" pos="0 0 {-h + 0.018}" rgba="{p.rgba}" mass="0.02"/>'
+    elif p.kind == "lid":  # size = (radius, half thickness)
+        o += f'<geom name="{p.name}_g" class="prop" type="cylinder" size="{s}" rgba="{p.rgba}" mass="{p.mass}" friction="0.8 0.005 0.0001"/>'
+        o += f'<geom class="prop" type="box" size="{GRIP[1]} {GRIP[1]} {GRIP[2]}" pos="0 0 {p.size[1] + GRIP[2] - 0.001}" rgba="0.95 0.45 0.1 1" mass="0.012" {fr}/>'
+    elif p.kind == "rack":
+        for c, h in solids_of(p):
+            o += f'<geom class="prop" type="box" size="{h[0]} {h[1]} {h[2]}" pos="{c[0]} {c[1]} {c[2]}" rgba="{p.rgba}" mass="0.05"/>'
+    elif p.kind == "scale":  # platform with four stops that centre the bowl
+        hx, hy, hz = p.size
+        o += f'<geom class="prop" type="box" size="{hx * 0.8} {hy * 0.8} {hz - 0.008}" pos="0 0 -0.008" rgba="0.12 0.13 0.15 1" mass="0.3"/>'
+        o += f'<geom class="prop" type="box" size="{hx} {hy} 0.006" pos="0 0 {hz - 0.006}" rgba="{p.rgba}" mass="0.1"/>'
+        for a in (45, 135, 225, 315):
+            q = 0.1075 * math.cos(math.radians(a)), 0.1075 * math.sin(math.radians(a))
+            o += f'<geom class="prop" type="cylinder" size="0.003 0.007" pos="{q[0]:.4f} {q[1]:.4f} {hz + 0.005}" rgba="{p.rgba}" mass="0.005"/>'
     elif p.kind == "board":  # printed calibration board, texture from qarm.vision
         o += f'<geom type="box" size="{s}" material="board" mass="{p.mass}"/>'
     elif p.kind == "pcb":

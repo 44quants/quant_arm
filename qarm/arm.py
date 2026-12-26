@@ -57,6 +57,7 @@ class Arm:
         self.follow: Follower | None = None
         self.scale = 1.0  # live speed override, 0..1
         self._late = 0.0
+        self.payload_at = np.zeros(3)
         self.ext = np.zeros(6)  # estimated external torque
         self.guard: float | None = None  # contact sensitivity during guarded moves
         self.contact = False
@@ -85,7 +86,8 @@ class Arm:
         w = self.payload if payload is None else payload
         if w:
             J = np.zeros((3, m.nv))
-            mujoco.mj_jacSite(m, d, J, None, self._site)
+            at = d.site_xpos[self._site] + d.site_xmat[self._site].reshape(3, 3) @ self.payload_at
+            mujoco.mj_jac(m, d, J, None, at, m.site_bodyid[self._site])
             tau += J[2, :6] * 9.81 * w
         return tau
 
@@ -109,9 +111,14 @@ class Arm:
             if self.mode != "fault":
                 self.mode, self.traj, self.dq_ref = "hold", None, np.zeros(6)
 
-    def set_payload(self, kg: float):
-        """Mass in the gripper: used by gravity compensation, hand guiding and contact detection."""
+    def set_payload(self, kg: float, at=None):
+        """Mass in the gripper: used by gravity compensation, hand guiding and contact detection.
+
+        at: its centre as seen from the fingertips (tool frame), kept until the next change.
+        """
         with self.lock:
+            if at is not None:
+                self.payload_at = np.asarray(at, float)
             self.payload, self._quiet = float(np.clip(kg, 0.0, 1.5)), 0.25  # let the estimate settle
 
     def float(self, on=True):

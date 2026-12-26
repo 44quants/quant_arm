@@ -16,33 +16,18 @@ import numpy as np
 from . import geometry as g, plan
 from . import kin, mjcf
 from .arm import Arm, ArmFault, Runner
+from .kitchen import Kitchen, rot
+from .result import SkillError, fail, ok
 from .motion import Trajectory, Unreachable, line
 from .plan import Obj, Planner
 
+UPRIGHT = ("pot", "tray", "jar", "bowl", "lid", "spoon")  # never put down on their side
 MAX_W = 0.064  # widest graspable width [m]
 TIP = 0.009  # fingertip beyond the TCP
 SPEEDS = {"slow": 0.35, "normal": 0.75, "fast": 1.0}
 
 
-class SkillError(RuntimeError):
-    pass
-
-
-def ok(msg, **kw):
-    return {"ok": True, "msg": msg, **kw}
-
-
-def fail(msg, **kw):
-    return {"ok": False, "msg": msg, **kw}
-
-
-def _axis_rot(axis, a):
-    """Rotation matrix about a unit axis."""
-    K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
-    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
-
-
-class Robot:
+class Robot(Kitchen):
     def __init__(self, arms: list[Arm], mounts, runner: Runner, perceive: Callable[[], list[Obj]]):
         self.arms = {a.name: a for a in arms}
         self.mounts = {m.name: m for m in mounts}
@@ -179,6 +164,8 @@ class Robot:
     # ---- grasp planning -------------------------------------------------------------
     def _grasps(self, o: Obj, arm: Arm, crowded=False):
         """Candidate TCP poses (p, R, opening), best first."""
+        if o.info.get("grip"):
+            return self._grip_grasps(o, arm)
         base = np.asarray(self.mounts[arm.name].pos)
         az = math.atan2(o.pos[1] - base[1], o.pos[0] - base[0])
         s = o.size
@@ -280,7 +267,7 @@ class Robot:
             under = self._under(o, objs)
             if under:
                 r["in" if under.kind == "tray" else "on"] = under.name
-            r.update(o.info)
+            r.update({k: v for k, v in o.info.items() if k not in ("grip", "solids")})
             rows.append(r)
         return ok(f"{len(rows)} objects", objects=rows,
                   arms={n: dict(holding=self.held.get(n, {}).get("name"), x=round(m.pos[0] * 100), y=round(m.pos[1] * 100)) for n, m in self.mounts.items()})
@@ -316,7 +303,8 @@ class Robot:
                 continue
             self._sync((o.name,))
             # second pass for crowded spots: fingers open less, shorter approach
-            for p, R, opening, back in [(*x, 0.07) for x in self._grasps(o, a)] + [(*x[:2], x[2] - 0.006, 0.045) for x in self._grasps(o, a, True)]:
+            near = [(*x, b) for b in (0.055, 0.04) for x in self._grasps(o, a)] if o.info.get("grip") else [(*x[:2], x[2] - 0.006, 0.045) for x in self._grasps(o, a, True)]
+            for p, R, opening, back in [(*x, 0.07) for x in self._grasps(o, a)] + near:
                 self.plan.d.qpos[self.plan.jadr[a.name]] = opening / 2
                 pre, at, why = self._solve(a, p, R, back, ())
                 if at is None:
@@ -330,7 +318,7 @@ class Robot:
     def _pick(self, a: Arm, o: Obj, p, R, pre, at, opening, force):
         self.on_event(f"{a.name}: reaching for {o.name}")
         fragile = o.info.get("fragile")
-        force = force or (6.0 if fragile else 22.0)
+        force = force or (6.0 if fragile else 40.0 if o.info.get("grip", {}).get("keyed") else 22.0)
         self._grip(a, opening, wait=False)
         self._sync()  # the free-space move must also avoid the target itself
         self.plan.d.qpos[self.plan.jadr[a.name]] = opening / 2
@@ -343,8 +331,23 @@ class Robot:
             self._line(a, self._tcp(a)[0] - R[:, 2] * 0.06)
             return fail(f"closed on nothing; {o.name} was not where I saw it. Look again")
         tp, tR = self._tcp(a)
-        self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom)
-        self._back_off(a, [tp + [0, 0, dz] for dz in (0.07, 0.04, 0.02)], o.name, 0.45)
+        self.held[a.name] = dict(name=o.name, R=tR.T @ kin.rz(o.yaw), p=tR.T @ (o.pos - tp), width=width, kind=o.kind, size=o.size, bottom=tp[2] - o.bottom, home=(tp, tR))
+        a.set_payload(0, self.held[a.name]["p"])
+        if o.info.get("grip") or float(np.prod(o.size)) > 1.5e-4:  # may be heavy: lift a little and feel the weight first
+            keep, a.lim.collision = a.lim.collision, 0
+            try:
+                self._back_off(a, [tp + [0, 0, 0.008]], o.name, 0.3)
+            finally:
+                a.lim.collision = keep
+            a.set_payload(max(self._mass(a, 0.15), 0.0))
+        out = o.info.get("grip", {}).get("exit")
+        if out:  # leaves its holder sideways
+            out = kin.rz(o.yaw) @ np.asarray(out)
+            self.held[a.name]["exit"] = out
+            self._line(a, tp + [0, 0, out[2]], tR, 0.3)
+            self._line(a, tp + out, tR, 0.4)
+        else:
+            self._back_off(a, [tp + [0, 0, dz] for dz in (0.07, 0.04, 0.02)], o.name, 0.45)
         if a.state.grip < 0.0012 or a.state.grip < width - 0.006:
             self._forget_held(a, dropped=True)
             return fail(f"{o.name} slipped out of the fingers")
@@ -392,7 +395,7 @@ class Robot:
             d = (c - np.asarray(m.pos)[:2]) / max(float(np.linalg.norm(c - np.asarray(m.pos)[:2])), 1e-6)
             s = np.asarray(h["size"], float)
             for deg in (8, 15, 22):
-                T = _axis_rot(np.array([d[1], -d[0], 0.0]), math.radians(deg))
+                T = rot(np.array([d[1], -d[0], 0.0]), math.radians(deg))
                 for Ro, half in poses[:8]:
                     if deg > 8 and half[2] > 1.6 * min(half[:2]):
                         continue  # tall things would topple
@@ -473,12 +476,12 @@ class Robot:
         s = np.asarray(h["size"], float)
         out = []
         for k in range(3):
-            if h["kind"] in ("pot", "tray") and k != 2:
+            if h["kind"] in UPRIGHT and k != 2:
                 continue
             i, j = [n for n in range(3) if n != k]
             if k != 2 and min(s[i], s[j]) < 0.4 * s[k]:
                 continue  # would topple
-            for sg in (1, -1) if h["kind"] not in ("pot", "tray", "pcb") else (1,):
+            for sg in (1, -1) if h["kind"] not in (*UPRIGHT, "pcb") else (1,):
                 for ang in np.linspace(0, 2 * math.pi, 16, endpoint=False):
                     up = np.array([0, 0, 1.0]) * sg
                     ex = np.array([math.cos(ang), math.sin(ang), 0])
@@ -525,7 +528,7 @@ class Robot:
         h = self.held.get(a.name)
         if h and self.memory:
             self.memory.let_go(h["name"], dropped)
-        a.set_payload(0)
+        a.set_payload(0, (0, 0, 0))
         return self.held.pop(a.name, None)
 
     def _back_off(self, a: Arm, goals, ignore, speed):
@@ -859,9 +862,9 @@ class Robot:
         xs = []
         for _ in range(int(seconds / 0.01)):
             self.runner.wait(0.01)
-            J = kin.jacobian(a.state.q)[2, :6]
-            r = a.state.tau - a.gravity(a.state.q, 0.0)
-            xs.append(float(J[1:3] @ r[1:3] / (J[1:3] @ J[1:3]) / 9.81))
+            empty = a.gravity(a.state.q, 0.0)
+            one = (a.gravity(a.state.q, 1.0) - empty)[1:3]
+            xs.append(float(one @ (a.state.tau - empty)[1:3] / (one @ one)))
         return float(np.mean(xs))
 
     def weigh(self, arm: str | None = None):
@@ -970,6 +973,10 @@ def sim_perception(world, noise=0.0) -> Callable[[], list[Obj]]:
                 size = np.array([2 * p.size[0], 2 * p.size[0], 2 * p.size[1]])
             elif p.kind == "sphere":
                 size = np.full(3, 2 * p.size[0])
+            elif p.kind in ("jar", "bowl"):
+                size = 2 * np.array([p.size[0] + mjcf.WALL, p.size[0] + mjcf.WALL, p.size[1]])
+            elif p.kind == "lid":
+                size = 2 * np.array([p.size[0], p.size[0], p.size[1]])
             else:
                 size = 2 * np.array(p.size[:3])
             up = int(np.argmax(np.abs(R[2])))  # which body axis points up
@@ -985,6 +992,10 @@ def sim_perception(world, noise=0.0) -> Callable[[], list[Obj]]:
             if noise:
                 pos = pos + np.append(world.rng.normal(0, noise, 2), 0)
             info = {}
+            if mjcf.grip_of(p):
+                info["grip"] = mjcf.grip_of(p)
+            if mjcf.solids_of(p):
+                info["solids"] = mjcf.solids_of(p)
             if "fragile" in p.tags:
                 info["fragile"] = True
             if p.name in world.moisture:
@@ -996,7 +1007,7 @@ def sim_perception(world, noise=0.0) -> Callable[[], list[Obj]]:
     return see
 
 
-def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, visuals=True, seed=0, emulate=False) -> Robot:
+def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, visuals=True, seed=0, emulate=False, fills=()) -> Robot:
     """Simulated robot. emulate=True talks to it through the real servo driver and protocol."""
     from .sim import SimWorld
 
@@ -1024,7 +1035,14 @@ def sim_robot(mounts=(mjcf.Mount("a1"),), props=(), realtime=False, noise=0.0, v
     def pump(name, ml):
         w.moisture[name] = min(100.0, w.moisture[name] + ml * 0.8)
 
-    r.pump = pump
+    r.pump = pump if w.moisture else None
+    if fills:
+        from .grains import Grains, SimScale
+
+        w.grains = Grains(w, fills, seed)
+        run.hooks.append(w.grains.step)
+        r.scale = SimScale(w)
+        run.hooks.append(r.scale.tick)
     r.world = w
     run.wait(0.3)
     if realtime:

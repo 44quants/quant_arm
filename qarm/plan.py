@@ -14,7 +14,7 @@ import numpy as np
 from . import kin, mjcf
 from .motion import Trajectory, Unreachable
 
-POOL = 24
+POOL = 32
 
 
 @dataclass
@@ -50,7 +50,7 @@ FINGER_CLEAR = 0.002
 
 class Planner:
     def __init__(self, mounts, seed=1):
-        pool = [mjcf.Prop(f"obs{i}", "box", (0, 0, -3 - i), (0.01, 0.01, 0.01), fixed=True) for i in range(POOL)]
+        pool = [mjcf.Prop(f"obs{i}", "box", (0, 0, -3 - i), (0.01, 0.01, 0.01), fixed=False) for i in range(POOL)]
         self.m = mujoco.MjModel.from_xml_string(mjcf.build(tuple(mounts), pool, visuals=False))
         # Links report contacts early, so a path keeps CLEAR from the arm's own shell and from
         # obstacles. The gripper gets less, and may go right down to the table.
@@ -65,6 +65,10 @@ class Planner:
         self.jadr = {n: np.array([self.m.joint(f"{n}_{k}").qposadr[0] for k in ("ja", "jb")]) for n in self.mounts}
         self.root = {n: self.m.body(f"{n}_base").id for n in self.mounts}
         self.slot = [(self.m.body(f"obs{i}").id, self.m.geom(f"obs{i}_g").id) for i in range(POOL)]
+        # Obstacles are passive (contype 0), whatever is held becomes active. They count as movable
+        # because MuJoCo skips pairs of fixed bodies, which would hide "held object hits obstacle".
+        for _, gid in self.slot:
+            self.m.geom_contype[gid] = 0
         self.names: dict[int, str] = {}
         self.held: dict[str, tuple] = {}  # arm -> (slot body, R_tool_obj, p_tool_obj)
         self.ignore: set[int] = set()
@@ -78,6 +82,8 @@ class Planner:
             self.d.qpos[self.qadr[n]] = q
             self.d.qpos[self.jadr[n]] = grip / 2
         self.names, self.ignore, self.held = {}, set(), {}
+        for _, gid in self.slot:
+            self.m.geom_contype[gid] = 0
         k = 0
         for o in objs:
             hx, hy, hz = np.maximum(np.asarray(o.size) / 2, 0.001)
@@ -86,6 +92,10 @@ class Planner:
                 t = 0.0025
                 parts = [((0, 0, -hz + t), (hx, hy, t)), ((hx, 0, 0), (t, hy, hz)), ((-hx, 0, 0), (t, hy, hz)),
                          ((0, hy, 0), (hx, t, hz)), ((0, -hy, 0), (hx, t, hz))]
+            if o.info.get("solids"):
+                parts = [(np.asarray(c), np.asarray(h)) for c, h in o.info["solids"]]
+            if o.info.get("grip") and not any(o.name == v[0] for v in held.values()):
+                parts = [*parts, (np.asarray(o.info["grip"]["pos"]), np.array([0.016, 0.0215 if o.info["grip"].get("keyed") else 0.010, 0.025]))]
             for c, h in parts:
                 if k >= POOL:
                     break
@@ -95,16 +105,20 @@ class Planner:
                 self.m.geom_rbound[gid] = float(np.linalg.norm(h))
                 self.m.geom_aabb[gid, 3:] = h
                 self.m.bvh_aabb[self.m.body_bvhadr[b]] = [0, 0, 0, *h]  # the broad phase reads this copy
-                self.m.body_pos[b] = np.asarray(o.pos) + kin.rz(o.yaw) @ c
-                self.m.body_quat[b] = (np.cos(o.yaw / 2), 0, 0, np.sin(o.yaw / 2))
+                self._put(b, np.asarray(o.pos) + kin.rz(o.yaw) @ c, (np.cos(o.yaw / 2), 0, 0, np.sin(o.yaw / 2)))
                 self.names[b] = o.name
                 if o.name in ignore:
                     self.ignore.add(b)
                 for arm, (nm, R, p) in held.items():
-                    if nm == o.name:
+                    if nm == o.name and arm not in self.held:
                         self.held[arm] = (b, R, p)
+                        self.m.geom_contype[gid] = 1
         for b, _ in self.slot[k:]:
-            self.m.body_pos[b] = (0, 0, -3 - b)
+            self._put(b, (0, 0, -3 - b), (1, 0, 0, 0))
+
+    def _put(self, body, p, quat):
+        i = self.m.jnt_qposadr[self.m.body_jntadr[body]]
+        self.d.qpos[i : i + 3], self.d.qpos[i + 3 : i + 7] = p, quat
 
     def hit(self, arm: str, q, margin=0.0) -> str | None:
         """Name of the first forbidden contact at joint vector q, else None."""
@@ -112,8 +126,9 @@ class Planner:
         h = self.held.get(arm)
         if h:
             p, R = self.tcp(arm, q)
-            self.m.body_pos[h[0]] = p + R @ h[2]
-            mujoco.mju_mat2Quat(self.m.body_quat[h[0]], (R @ h[1]).flatten())
+            quat = np.zeros(4)
+            mujoco.mju_mat2Quat(quat, (R @ h[1]).flatten())
+            self._put(h[0], p + R @ h[2], quat)
         mujoco.mj_kinematics(self.m, self.d)
         mujoco.mj_comPos(self.m, self.d)
         mujoco.mj_collision(self.m, self.d)

@@ -1,0 +1,1608 @@
+[
+ {
+  "title": "Two J1 servos into the base",
+  "text": "Lower servos 1 and 2 (already numbered and centred) into the two cradles, cables towards the rear openings. Fix each with four M2x8 screws from below.",
+  "tools": "PH1 screwdriver",
+  "check": "Both servos sit flat; the horns still turn by hand.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "base/base_body"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "base/servo_1",
+     "pin1/horns_1"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "base/servo_2",
+     "pin2/horns_2"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "base/screw_0",
+   "base/screw_1",
+   "base/screw_2",
+   "base/screw_3",
+   "base/screw_4",
+   "base/screw_5",
+   "base/screw_6",
+   "base/screw_7"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x8": 8
+  }
+ },
+ {
+  "title": "Main bearing",
+  "text": "Press the first 6810 bearing to the bottom of the column, drop in the spacer ring, press in the second 6810 and close with the clamp ring and three M3x8.",
+  "tools": "2.5 mm hex",
+  "check": "Push only on the outer ring of a bearing. Both inner rings must turn freely.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "base/bearing_6810#0"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "base/j1_race_spacer"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "base/bearing_6810#1"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "base/j1_race_clamp"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "base/screw_14",
+   "base/screw_15",
+   "base/screw_16"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x8": 3
+  }
+ },
+ {
+  "title": "J1 pinions",
+  "text": "Seat a 34-tooth pinion on each servo horn and fix it with four M3x6. A drop of blue threadlocker on every horn screw.",
+  "tools": "2.5 mm hex, blue threadlocker",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "pin1/j1_pinion"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "pin2/j1_pinion"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "pin1/screw_17",
+   "pin1/screw_18",
+   "pin1/screw_19",
+   "pin1/screw_20",
+   "pin2/screw_21",
+   "pin2/screw_22",
+   "pin2/screw_23",
+   "pin2/screw_24"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x6": 8
+  }
+ },
+ {
+  "title": "J1 hub",
+  "text": "Grease the teeth, lower the hub through both bearings until its gear meshes with both pinions, then clamp it from below with the retainer ring and four M3x10.",
+  "tools": "2.5 mm hex, PTFE or silicone grease",
+  "check": "The hub turns smoothly with no up-and-down play.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "turret/j1_hub"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "turret/j1_retainer"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      -90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "turret/screw_31",
+   "turret/screw_32",
+   "turret/screw_33",
+   "turret/screw_34"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x10": 4
+  }
+ },
+ {
+  "title": "Electronics and cover",
+  "text": "Slide the servo adapter board onto its rails, connect servo 1 and 2, pull the loom for the rest of the arm up through the hub, and close the cover with six M3x8.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "base/base_cover"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "base/screw_8",
+   "base/screw_9",
+   "base/screw_10",
+   "base/screw_11",
+   "base/screw_12",
+   "base/screw_13"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x8": 6
+  }
+ },
+ {
+  "title": "Shoulder bearings",
+  "text": "Press one 6806 bearing into each cheek of the turret from the inside.",
+  "tools": "",
+  "check": "",
+  "sub": "turret",
+  "parts": [
+   {
+    "keys": [
+     "turret/turret"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "turret/bearing_6806#0"
+    ],
+    "path": [
+     [
+      0,
+      22,
+      90
+     ],
+     [
+      0,
+      22,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "turret/bearing_6806#1"
+    ],
+    "path": [
+     [
+      0,
+      -22,
+      90
+     ],
+     [
+      0,
+      -22,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [],
+  "join": null,
+  "fasteners": {}
+ },
+ {
+  "title": "Two J2 servos into the turret",
+  "text": "Lower servos 3 and 4 between the cheeks and slide them back into their cradles. Four M2x8 each, driven from the outside of the left cheek.",
+  "tools": "PH1 screwdriver",
+  "check": "",
+  "sub": "turret",
+  "parts": [
+   {
+    "keys": [
+     "turret/servo_3",
+     "pin3/horns_3"
+    ],
+    "path": [
+     [
+      0,
+      15.1,
+      90
+     ],
+     [
+      0,
+      15.1,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "turret/servo_4",
+     "pin4/horns_4"
+    ],
+    "path": [
+     [
+      0,
+      15.1,
+      90
+     ],
+     [
+      0,
+      15.1,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "turret/screw_35",
+   "turret/screw_36",
+   "turret/screw_37",
+   "turret/screw_38",
+   "turret/screw_39",
+   "turret/screw_40",
+   "turret/screw_41",
+   "turret/screw_42"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x8": 8
+  }
+ },
+ {
+  "title": "Turret onto the base",
+  "text": "Feed the loom through the turret floor, seat the turret on the hub and fix it with six M4x12 in a star pattern.",
+  "tools": "3 mm hex",
+  "check": "Turn the turret by hand through its full range: even resistance everywhere.",
+  "sub": "base",
+  "parts": [],
+  "screws": [
+   "turret/screw_25",
+   "turret/screw_26",
+   "turret/screw_27",
+   "turret/screw_28",
+   "turret/screw_29",
+   "turret/screw_30"
+  ],
+  "join": {
+   "keys": [
+    "turret/turret",
+    "turret/bearing_6806#0",
+    "turret/bearing_6806#1",
+    "turret/servo_3",
+    "pin3/horns_3",
+    "turret/servo_4",
+    "pin4/horns_4",
+    "turret/screw_35",
+    "turret/screw_36",
+    "turret/screw_37",
+    "turret/screw_38",
+    "turret/screw_39",
+    "turret/screw_40",
+    "turret/screw_41",
+    "turret/screw_42"
+   ],
+   "path": [
+    [
+     0,
+     0,
+     90
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M4x12": 6
+  }
+ },
+ {
+  "title": "Two J3 servos into the upper arm",
+  "text": "Lay the left shell on its outer face. Press a 6806 into its pocket, lower servos 5 and 6 into their cradles and fix each with four M2x8 from the outside.",
+  "tools": "PH1 screwdriver",
+  "check": "",
+  "sub": "upper",
+  "parts": [
+   {
+    "keys": [
+     "upper/upper_left"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/bearing_6806#0"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/servo_5",
+     "pin5/horns_5"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/servo_6",
+     "pin6/horns_6"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "upper/screw_57",
+   "upper/screw_58",
+   "upper/screw_59",
+   "upper/screw_60",
+   "upper/screw_61",
+   "upper/screw_62",
+   "upper/screw_63",
+   "upper/screw_64"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x8": 8
+  }
+ },
+ {
+  "title": "Right shell with the bull gear",
+  "text": "Press the other 6806 into the right shell and bolt the 47-tooth gear to its root with six M3x12.",
+  "tools": "2.5 mm hex",
+  "check": "The gear sits flush on the shell; wipe threadlocker off the teeth.",
+  "sub": "upper_r",
+  "parts": [
+   {
+    "keys": [
+     "upper/upper_right"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/bearing_6806#1"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/bull_47"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "upper/screw_76",
+   "upper/screw_77",
+   "upper/screw_78",
+   "upper/screw_79",
+   "upper/screw_80",
+   "upper/screw_81"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x12": 6
+  }
+ },
+ {
+  "title": "Close the upper arm",
+  "text": "Lay the loom in the channel between the servos, close the shells and drive five M3x10 through the right side.",
+  "tools": "2.5 mm hex, 50 mm long",
+  "check": "",
+  "sub": "upper",
+  "parts": [],
+  "screws": [
+   "upper/screw_65",
+   "upper/screw_66",
+   "upper/screw_67",
+   "upper/screw_68",
+   "upper/screw_69"
+  ],
+  "join": {
+   "keys": [
+    "upper/upper_right",
+    "upper/bearing_6806#1",
+    "upper/bull_47",
+    "upper/screw_76",
+    "upper/screw_77",
+    "upper/screw_78",
+    "upper/screw_79",
+    "upper/screw_80",
+    "upper/screw_81"
+   ],
+   "path": [
+    [
+     0,
+     90,
+     0
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x10": 5
+  }
+ },
+ {
+  "title": "Upper arm onto the shoulder",
+  "text": "Lower the arm root between the cheeks. Push a stub axle through each bearing from the outside and bolt it on: M3x12 on the left, M3x20 on the right.",
+  "tools": "2.5 mm hex",
+  "check": "The arm swings freely and has no side play.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "upper/stub_left"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/stub_right"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "upper/screw_82",
+   "upper/screw_83",
+   "upper/screw_84",
+   "upper/screw_85",
+   "upper/screw_86",
+   "upper/screw_87",
+   "upper/screw_88",
+   "upper/screw_89"
+  ],
+  "join": {
+   "keys": [
+    "upper/upper_left",
+    "upper/bearing_6806#0",
+    "upper/servo_5",
+    "pin5/horns_5",
+    "upper/servo_6",
+    "pin6/horns_6",
+    "upper/screw_57",
+    "upper/screw_58",
+    "upper/screw_59",
+    "upper/screw_60",
+    "upper/screw_61",
+    "upper/screw_62",
+    "upper/screw_63",
+    "upper/screw_64",
+    "upper/upper_right",
+    "upper/bearing_6806#1",
+    "upper/bull_47",
+    "upper/screw_76",
+    "upper/screw_77",
+    "upper/screw_78",
+    "upper/screw_79",
+    "upper/screw_80",
+    "upper/screw_81",
+    "upper/screw_65",
+    "upper/screw_66",
+    "upper/screw_67",
+    "upper/screw_68",
+    "upper/screw_69"
+   ],
+   "path": [
+    [
+     0,
+     0,
+     130
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x12": 4,
+   "M3x20": 4
+  }
+ },
+ {
+  "title": "J2 pinions",
+  "text": "Hold the arm upright. Slide each 20-tooth pinion through its round opening, turning it slightly until the teeth mesh and the screw holes line up. Four M3x6 each.",
+  "tools": "2.5 mm hex, blue threadlocker, grease",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "pin3/pinion_20"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "pin4/pinion_20"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "pin3/screw_49",
+   "pin3/screw_50",
+   "pin3/screw_51",
+   "pin3/screw_52",
+   "pin4/screw_53",
+   "pin4/screw_54",
+   "pin4/screw_55",
+   "pin4/screw_56"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x6": 8
+  }
+ },
+ {
+  "title": "Shoulder covers",
+  "text": "Loop the cables around the left axle (one relaxed turn), then close both sides with three M3x8 each.",
+  "tools": "2.5 mm hex",
+  "check": "Lean the arm fully both ways: the cable loop never pulls tight.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "turret/shoulder_cap"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "turret/shoulder_cover"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "turret/screw_43",
+   "turret/screw_44",
+   "turret/screw_45",
+   "turret/screw_46",
+   "turret/screw_47",
+   "turret/screw_48"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x8": 6
+  }
+ },
+ {
+  "title": "J4 servo into the forearm",
+  "text": "Lay servo 7 into the left half, horn pointing out of the end, close with the right half and three M3x10.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "fore",
+  "parts": [
+   {
+    "keys": [
+     "fore/fore_left"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/servo_7",
+     "yoke/horns_7"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/fore_right"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "fore/screw_98",
+   "fore/screw_99",
+   "fore/screw_100"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x10": 3
+  }
+ },
+ {
+  "title": "Forearm gear and nose",
+  "text": "Bolt the 38-tooth gear to the root with six M3x12. Push the nose over the end and fix it with four M3x8 from the sides.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "fore",
+  "parts": [
+   {
+    "keys": [
+     "fore/bull_38"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/fore_nose"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "fore/screw_109",
+   "fore/screw_110",
+   "fore/screw_111",
+   "fore/screw_112",
+   "fore/screw_113",
+   "fore/screw_114",
+   "fore/screw_101",
+   "fore/screw_102",
+   "fore/screw_103",
+   "fore/screw_104"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x12": 6,
+   "M3x8": 4
+  }
+ },
+ {
+  "title": "Forearm into the elbow",
+  "text": "Lower the forearm root between the elbow cheeks and bolt on the two stub axles as you did at the shoulder.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "fore/stub_left"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/stub_right"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "fore/screw_115",
+   "fore/screw_116",
+   "fore/screw_117",
+   "fore/screw_118",
+   "fore/screw_119",
+   "fore/screw_120",
+   "fore/screw_121",
+   "fore/screw_122"
+  ],
+  "join": {
+   "keys": [
+    "fore/fore_left",
+    "fore/servo_7",
+    "yoke/horns_7",
+    "fore/fore_right",
+    "fore/screw_98",
+    "fore/screw_99",
+    "fore/screw_100",
+    "fore/bull_38",
+    "fore/fore_nose",
+    "fore/screw_109",
+    "fore/screw_110",
+    "fore/screw_111",
+    "fore/screw_112",
+    "fore/screw_113",
+    "fore/screw_114",
+    "fore/screw_101",
+    "fore/screw_102",
+    "fore/screw_103",
+    "fore/screw_104"
+   ],
+   "path": [
+    [
+     40,
+     0,
+     120
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x12": 4,
+   "M3x20": 4
+  }
+ },
+ {
+  "title": "J3 pinions",
+  "text": "Mesh and fix the last two 20-tooth pinions through the elbow openings, four M3x6 each.",
+  "tools": "2.5 mm hex, blue threadlocker, grease",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "pin5/pinion_20"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "pin6/pinion_20"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "pin5/screw_90",
+   "pin5/screw_91",
+   "pin5/screw_92",
+   "pin5/screw_93",
+   "pin6/screw_94",
+   "pin6/screw_95",
+   "pin6/screw_96",
+   "pin6/screw_97"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x6": 8
+  }
+ },
+ {
+  "title": "Elbow covers",
+  "text": "Loop the cables around the left axle, then close both sides with three M3x8 each.",
+  "tools": "2.5 mm hex",
+  "check": "Fold the elbow fully: the cable loop never pulls tight.",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "upper/elbow_cap"
+    ],
+    "path": [
+     [
+      0,
+      -90,
+      0
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "upper/elbow_cover"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "upper/screw_70",
+   "upper/screw_71",
+   "upper/screw_72",
+   "upper/screw_73",
+   "upper/screw_74",
+   "upper/screw_75"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x8": 6
+  }
+ },
+ {
+  "title": "Wrist yoke with its bearings",
+  "text": "Slip the nose cap over the yoke journal, then a 6806, the thin spacer and the second 6806.",
+  "tools": "",
+  "check": "",
+  "sub": "yoke",
+  "parts": [
+   {
+    "keys": [
+     "yoke/wrist_yoke"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/nose_cap"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      -90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/bearing_6806#1"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      -90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/nose_spacer"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      -90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "fore/bearing_6806#0"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      -90
+     ]
+    ]
+   }
+  ],
+  "screws": [],
+  "join": null,
+  "fasteners": {}
+ },
+ {
+  "title": "Yoke into the forearm",
+  "text": "Push the yoke with its bearings into the nose. Fix it to servo 7 with four M3x6 down the middle. Then turn the yoke so that its round notch gives access to each nose-cap screw in turn (four M3x10).",
+  "tools": "2.5 mm hex, 50 mm long",
+  "check": "",
+  "sub": "base",
+  "parts": [],
+  "screws": [
+   "yoke/screw_123",
+   "yoke/screw_124",
+   "yoke/screw_125",
+   "yoke/screw_126",
+   "fore/screw_105",
+   "fore/screw_106",
+   "fore/screw_107",
+   "fore/screw_108"
+  ],
+  "join": {
+   "keys": [
+    "yoke/wrist_yoke",
+    "fore/nose_cap",
+    "fore/bearing_6806#1",
+    "fore/nose_spacer",
+    "fore/bearing_6806#0"
+   ],
+   "path": [
+    [
+     0,
+     0,
+     90
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x6": 4,
+   "M3x10": 4
+  }
+ },
+ {
+  "title": "Wrist box",
+  "text": "Lower servo 9 into the top of the box and fix it with four M2x8, driven through the box from below. It has to go in before servo 8.",
+  "tools": "PH1 screwdriver",
+  "check": "",
+  "sub": "wrist",
+  "parts": [
+   {
+    "keys": [
+     "wrist/wrist_box"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "wrist/servo_9",
+     "tool/horns_9"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "wrist/screw_135",
+   "wrist/screw_137",
+   "wrist/screw_139",
+   "wrist/screw_141"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x8": 4
+  }
+ },
+ {
+  "title": "J5 servo",
+  "text": "Slide servo 8 in from the open side and fix it with four M2x6 from the back.",
+  "tools": "PH1 screwdriver",
+  "check": "",
+  "sub": "wrist",
+  "parts": [
+   {
+    "keys": [
+     "wrist/servo_8",
+     "yoke/horns_8"
+    ],
+    "path": [
+     [
+      0,
+      90,
+      0
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "wrist/screw_136",
+   "wrist/screw_138",
+   "wrist/screw_140",
+   "wrist/screw_142"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x6": 4
+  }
+ },
+ {
+  "title": "Wrist box into the yoke",
+  "text": "Slide the box between the yoke arms from the front, a few millimetres low so the plugs pass the bosses, lift it into line and fix both horns of servo 8 with four M3x6 on each side.",
+  "tools": "2.5 mm hex, blue threadlocker",
+  "check": "",
+  "sub": "base",
+  "parts": [],
+  "screws": [
+   "yoke/screw_127",
+   "yoke/screw_128",
+   "yoke/screw_129",
+   "yoke/screw_130",
+   "yoke/screw_131",
+   "yoke/screw_132",
+   "yoke/screw_133",
+   "yoke/screw_134"
+  ],
+  "join": {
+   "keys": [
+    "wrist/wrist_box",
+    "wrist/servo_9",
+    "tool/horns_9",
+    "wrist/screw_135",
+    "wrist/screw_137",
+    "wrist/screw_139",
+    "wrist/screw_141",
+    "wrist/servo_8",
+    "yoke/horns_8",
+    "wrist/screw_136",
+    "wrist/screw_138",
+    "wrist/screw_140",
+    "wrist/screw_142"
+   ],
+   "path": [
+    [
+     70,
+     0,
+     -2.6
+    ],
+    [
+     0,
+     0,
+     -2.6
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x6": 8
+  }
+ },
+ {
+  "title": "Tool plate",
+  "text": "Fix the orange QuickLock plate on the last horn with four M3x6.",
+  "tools": "2.5 mm hex, blue threadlocker",
+  "check": "",
+  "sub": "base",
+  "parts": [
+   {
+    "keys": [
+     "tool/tool_plate"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "tool/screw_144",
+   "tool/screw_145",
+   "tool/screw_146",
+   "tool/screw_147"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x6": 4
+  }
+ },
+ {
+  "title": "Gripper drive",
+  "text": "Lower servo 10 into the gripper body (four M2x8 from below), add the bed (four M3x8) and the 16-tooth pinion (four M3x6).",
+  "tools": "PH1 screwdriver, 2.5 mm hex",
+  "check": "",
+  "sub": "grip",
+  "parts": [
+   {
+    "keys": [
+     "tool/gripper_body"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "tool/servo_10",
+     "pin10/horns_10"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "tool/gripper_bed"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "pin10/pinion_16"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "tool/screw_150",
+   "tool/screw_151",
+   "tool/screw_152",
+   "tool/screw_153",
+   "tool/screw_154",
+   "tool/screw_155",
+   "tool/screw_156",
+   "tool/screw_157",
+   "pin10/screw_160",
+   "pin10/screw_161",
+   "pin10/screw_162",
+   "pin10/screw_163"
+  ],
+  "join": null,
+  "fasteners": {
+   "M2x8": 4,
+   "M3x8": 4,
+   "M3x6": 4
+  }
+ },
+ {
+  "title": "Racks and cover",
+  "text": "Lay both racks into their channels so the necks stand opposite each other at the same distance from the centre. Close with the cover and two M3x8.",
+  "tools": "2.5 mm hex, grease",
+  "check": "Turn the pinion with a finger: both racks move the same distance.",
+  "sub": "grip",
+  "parts": [
+   {
+    "keys": [
+     "jaw_a/rack"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "jaw_b/rack"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "tool/gripper_cover"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "tool/screw_158",
+   "tool/screw_159"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x8": 2
+  }
+ },
+ {
+  "title": "Fingers",
+  "text": "Glue the soft pads into the fingers, then screw each finger to its rack with two M3x12.",
+  "tools": "2.5 mm hex, flexible CA glue",
+  "check": "",
+  "sub": "grip",
+  "parts": [
+   {
+    "keys": [
+     "jaw_a/finger",
+     "jaw_a/finger_pad"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "jaw_b/finger",
+     "jaw_b/finger_pad"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   }
+  ],
+  "screws": [
+   "jaw_a/screw_164",
+   "jaw_a/screw_165",
+   "jaw_b/screw_166",
+   "jaw_b/screw_167"
+  ],
+  "join": null,
+  "fasteners": {
+   "M3x12": 4
+  }
+ },
+ {
+  "title": "Camera",
+  "text": "Slide the camera board into its holder.",
+  "tools": "",
+  "check": "",
+  "sub": "cam",
+  "parts": [
+   {
+    "keys": [
+     "tool/camera_mount"
+    ],
+    "path": [
+     [
+      0,
+      0,
+      90
+     ]
+    ]
+   },
+   {
+    "keys": [
+     "tool/camera"
+    ],
+    "path": [
+     [
+      40.14783638153149,
+      0,
+      44.588689528643656
+     ]
+    ]
+   }
+  ],
+  "screws": [],
+  "join": null,
+  "fasteners": {}
+ },
+ {
+  "title": "Camera onto the gripper",
+  "text": "Fix the holder with two M3x8. The lens looks at the fingertips.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "grip",
+  "parts": [],
+  "screws": [
+   "tool/screw_148",
+   "tool/screw_149"
+  ],
+  "join": {
+   "keys": [
+    "tool/camera_mount",
+    "tool/camera"
+   ],
+   "path": [
+    [
+     -70,
+     0,
+     0
+    ]
+   ],
+   "twist": 0
+  },
+  "fasteners": {
+   "M3x8": 2
+  }
+ },
+ {
+  "title": "Gripper onto the arm",
+  "text": "Push the gripper onto the orange plate, twist it 60 degrees until it stops and lock it with one M3x8. Swapping tools later takes ten seconds.",
+  "tools": "2.5 mm hex",
+  "check": "",
+  "sub": "base",
+  "parts": [],
+  "screws": [
+   "tool/screw_143"
+  ],
+  "join": {
+   "keys": [
+    "tool/gripper_body",
+    "tool/servo_10",
+    "pin10/horns_10",
+    "tool/gripper_bed",
+    "pin10/pinion_16",
+    "tool/screw_150",
+    "tool/screw_151",
+    "tool/screw_152",
+    "tool/screw_153",
+    "tool/screw_154",
+    "tool/screw_155",
+    "tool/screw_156",
+    "tool/screw_157",
+    "pin10/screw_160",
+    "pin10/screw_161",
+    "pin10/screw_162",
+    "pin10/screw_163",
+    "jaw_a/rack",
+    "jaw_b/rack",
+    "tool/gripper_cover",
+    "tool/screw_158",
+    "tool/screw_159",
+    "jaw_a/finger",
+    "jaw_a/finger_pad",
+    "jaw_b/finger",
+    "jaw_b/finger_pad",
+    "jaw_a/screw_164",
+    "jaw_a/screw_165",
+    "jaw_b/screw_166",
+    "jaw_b/screw_167",
+    "tool/camera_mount",
+    "tool/camera",
+    "tool/screw_148",
+    "tool/screw_149"
+   ],
+   "path": [
+    [
+     0,
+     0,
+     90
+    ]
+   ],
+   "twist": 60
+  },
+  "fasteners": {
+   "M3x8": 1
+  }
+ }
+]
