@@ -16,12 +16,15 @@ Parts that wear: finger pads, gears (keep a spare set of pinions, 16 g each four
 
 | You see | Likely reason | Do |
 |---|---|---|
-| Light on, no servo answers | adapter jumper not on USB, STOP pressed | jumper to B, press START |
-| Some servos missing in `doctor` | a plug in the chain | check the lead before the first missing one |
+| No servo answers | STOP pressed, adapter jumpers not on USB, supply off | press START, both jumpers to B, 12 V on the supply |
+| Some servos missing in `doctor` | a plug in the chain | check the lead that `doctor` names |
 | "expected exactly one servo" | more than one connected while numbering | connect only the new one |
 | "J2 is blocked" with nothing in the way | too heavy, or the two motors of a joint fight each other | lift less. If it happens without load, calibrate again (step 3) |
 | "touched something" in empty space | the arm does not know its own weight, or a cable pulls | calibration step 5; make the cable loop longer |
-| "supply voltage dropped" | power supply too weak, thin or long wires | 10 A supply, 1.5 mm² wires |
+| "supply voltage dropped" | power supply too weak, thin or long wires | `max_speed = 0.6` in the settings or a 10 A supply; 1.5 mm² wires |
+| Everything goes off during a movement | the laboratory supply cuts out (OCP) | switch OCP off, limit to 5 A, press START |
+| START does nothing, or the arm goes off when you let go | wiring of the power box | the table in [chapter 12](12-wiring.md#test-the-box-without-the-arm) |
+| Calibration says "the fit is poor" | board not flat or not printed at 100 %, camera loose | print again, tighten the four camera screws |
 | "servo … overheated" | too much weight held far out for too long | pause, hold things closer |
 | Trembles while holding still | loose horn screws, dry gears | tighten with threadlocker, grease |
 | Grabs beside things | camera bumped, light too dim | calibration step 5, more light |

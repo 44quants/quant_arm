@@ -175,11 +175,21 @@ def record_bread(title, mounts, props, r):
                 props=[dict(name=p.name, label=p.label, kind=p.kind, size=list(map(float, p.size)), rgba=p.rgba) for p in props])
 
 
-def build(out=Path("docs/demo.html")):
-    clips = [record(*c) for c in CLIPS]
+def _record(i):
+    return record(*CLIPS[i])
+
+
+def all_clips():
+    from .proofs import _pool  # one process per clip
+
+    return _pool(_record, range(len(CLIPS)))
+
+
+def build(out=Path("docs/demo.html"), clips=None):
+    clips = clips or all_clips()
     for c in clips:
         print(f"{c['title']}: {c['n'] / FPS:.0f} s")
-    data = dict(pack=base64.b64encode((HERE / "assets/arm.pack").read_bytes()).decode(), steps=json.loads((HERE / "assets/steps.json").read_text()), clips=clips)
+    data = dict(pack=base64.b64encode((HERE / "assets/arm.pack").read_bytes()).decode(), steps=json.loads((HERE / "assets/steps.json").read_text()), leads=json.loads((HERE / "assets/cables.json").read_text()), clips=clips)
     js = lambda s: "data:text/javascript;base64," + base64.b64encode(s.encode()).decode()  # noqa: E731
     v = HERE / "web/vendor"
     mods = {"three-core": (v / "three.core.js").read_text(), "three": (v / "three.module.js").read_text().replace('"./three.core.js"', '"three-core"')}
@@ -202,6 +212,9 @@ if __name__ == "__main__":
     import sys
 
     if "--clips" in sys.argv:  # raw tracks for hardware/cad/render.py
-        Path(sys.argv[-1]).write_text(json.dumps([record(*c) for c in CLIPS]))
+        Path(sys.argv[-1]).write_text(json.dumps(all_clips()))
+    elif "--guide" in sys.argv:  # only the parts and the building steps are new, keep the recorded clips
+        old = Path("docs/demo.html").read_text().split("globalThis.QARM_DEMO=", 1)[1]
+        build(clips=json.JSONDecoder().raw_decode(old)[0]["clips"])
     else:
         build()

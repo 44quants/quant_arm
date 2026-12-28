@@ -103,12 +103,12 @@ def backlash():
 
 
 # ---- 3. work cycle: heat, current, reliability ----------------------------------------
-def cycles(n=100, noise=0.0015, seed=5):
+def cycles(n=100, noise=0.0015, seed=5, speed=1.0):
     """Random pick-and-place without a language model: success, torque, current, temperature."""
     from .robot import sim_robot
 
     rng = np.random.default_rng(seed)
-    ok, fails, t_all, amps, tq2, track = 0, [], 0.0, [], np.zeros(6), []
+    ok, fails, t_all, amps, lead, tq2, track = 0, [], 0.0, [], [], np.zeros(6), []
     kinds = [("box", (0.015, 0.015, 0.015), 0.03), ("box", (0.011, 0.028, 0.012), 0.04), ("cylinder", (0.016, 0.03), 0.06), ("pot", (0.027, 0.03), 0.12), ("sphere", (0.021,), 0.04), ("box", (0.02, 0.02, 0.04), 0.25)]
     count = 0
     for k in range(n):
@@ -120,13 +120,16 @@ def cycles(n=100, noise=0.0015, seed=5):
         p0, p1 = (r0 * math.cos(a0), r0 * math.sin(a0)), (r1 * math.cos(a1), r1 * math.sin(a1))
         r = sim_robot((mjcf.Mount("a1"),), [mjcf.Prop("item", kind, (*p0, h), size, mass=mass, yaw=float(rng.uniform(0, 90)))], noise=noise, visuals=False, seed=int(rng.integers(1e6)))
         arm = r.arms["a1"]
+        arm.scale = speed
 
         def probe():
             nonlocal tq2, count
             s = arm.state
             f = np.abs(s.tau) / PEAK * mjcf.TORQUE_LIMIT  # fraction of stall
             n_s = np.array([len(j.servos) for j in g.JOINTS])
-            amps.append(float((n_s * (g.STALL_A - g.IDLE_A) * f * np.maximum(f, np.abs(s.dq) / np.radians([j.max_dps for j in g.JOINTS]) + f * 0.3)).sum()) + 10 * g.IDLE_A)
+            per = n_s * (g.STALL_A - g.IDLE_A) * f * np.maximum(f, np.abs(s.dq) / np.radians([j.max_dps for j in g.JOINTS]) + f * 0.3)
+            amps.append(float(per.sum()) + 10 * g.IDLE_A)
+            lead.append((float(per[:2].sum()) + 4 * g.IDLE_A, float(per[2:].sum()) + 6 * g.IDLE_A))  # servos 1-4, 5-10
             tq2 = tq2 + (s.tau / RATED) ** 2
             count += 1
             if arm.mode == "traj":
@@ -144,11 +147,21 @@ def cycles(n=100, noise=0.0015, seed=5):
         if not good:
             fails.append(dict(kind=kind, start=np.round(p0, 3).tolist(), to=np.round(p1, 3).tolist(), msg=b["msg"], off_mm=round(float(np.hypot(q[0] - p1[0], q[1] - p1[1])) * 1000, 1)))
     rms = np.sqrt(tq2 / count)
-    amps = np.array(amps)
-    return dict(n=n, ok=int(ok), fails=fails, seconds_per_cycle=round(t_all / n, 2), rms_of_rated=rms.round(3).tolist(), track_deg_p99=round(float(np.percentile(track, 99)), 2),
+    amps, lead = np.array(amps), np.array(lead)
+    return dict(n=n, leads=dict(p99=np.percentile(lead, 99, axis=0).round(2).tolist(), peak=lead.max(0).round(2).tolist()), ok=int(ok), fails=fails, seconds_per_cycle=round(t_all / n, 2), rms_of_rated=rms.round(3).tolist(), track_deg_p99=round(float(np.percentile(track, 99)), 2),
                 amps=dict(mean=round(float(amps.mean()), 2), p99=round(float(np.percentile(amps, 99)), 2), peak=round(float(amps.max()), 2)),
                 # Robonine: 1.5x rated-ish load for 10 min gave +15 C; scale with torque squared
                 est_rise_c=(15.0 * (rms * 0.98 / (1.5 * 0.0981 * 10)) ** 2 * 2.0).round(1).tolist())
+
+
+def _supply(speed):
+    r = cycles(20, speed=speed)
+    return dict(speed=speed, ok=r["ok"], n=r["n"], seconds=r["seconds_per_cycle"], leads=r["leads"], **r["amps"])
+
+
+def supply():
+    """The same work at lower speeds: how large must the 12 V supply be?"""
+    return dict(rows=_pool(_supply, [1.0, 0.8, 0.6, 0.5, 0.4, 0.2]))
 
 
 def duo(n=20):
@@ -409,7 +422,7 @@ def stirring():
     return dict(rows=_pool(_stir, [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 11.0, 14.0]))
 
 
-ALL = dict(vision=vision, calibration=calibration, payload=payload, backlash=backlash, cycles=cycles, duo=duo, budget=error_budget, response=response, pours=pours, stirring=stirring, bread=bread)
+ALL = dict(vision=vision, calibration=calibration, payload=payload, backlash=backlash, cycles=cycles, supply=supply, duo=duo, budget=error_budget, response=response, pours=pours, stirring=stirring, bread=bread)
 
 
 def main(names):

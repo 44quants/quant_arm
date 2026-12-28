@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import cadquery as cq
 
-from qarm.geometry import MODULE, PRESSURE_ANGLE
+from qarm.geometry import INSERT_HOLE, MODULE, PRESSURE_ANGLE, SELF_TAP
 
 V = cq.Vector
 
@@ -282,11 +282,7 @@ def bearing(kind) -> cq.Workplane:
 
 
 # ---- fasteners ------------------------------------------------------------------
-HEAD = {  # head diameter, head height, clearance hole, insert/pilot hole, insert depth
-    "M2": (3.8, 1.5, 2.3, 1.6, 6.0),
-    "M3": (5.5, 3.0, 3.4, 4.1, 6.0),
-    "M4": (7.0, 4.0, 4.5, 5.6, 8.0),
-}
+HEAD = {"M2": (3.8, 1.5), "M3": (5.5, 3.0), "M4": (7.0, 4.0)}  # head diameter, head height
 
 
 @dataclass
@@ -326,7 +322,7 @@ def screw(kind, length, link, pos, dir, insert=True, note=""):
 
 
 def screw_solid(s: Screw) -> cq.Workplane:
-    hd, hh, _, _, _ = HEAD[s.kind]
+    hd, hh = HEAD[s.kind]
     d = float(s.kind[1:])
     u = V(*s.dir).normalized()
     head = cyl(hd, hh, (V(*s.pos) - u * hh).toTuple(), u.toTuple())
@@ -340,6 +336,32 @@ def hole(d, depth, pos, dir) -> cq.Workplane:
     u = V(*dir).normalized()
     p = V(*pos) - u * 0.01
     return cyl(d, depth + 0.01, p.toTuple(), u.toTuple())
+
+
+def insert_hole(kind, depth, pos, dir) -> cq.Workplane:
+    """Hole for a brass insert. The diameter lives in qarm/geometry.py."""
+    return hole(INSERT_HOLE[kind], depth, pos, dir)
+
+
+def tap_hole(kind, depth, pos, dir) -> cq.Workplane:
+    """Hole for a screw that cuts its own thread."""
+    return hole(SELF_TAP[kind], depth, pos, dir)
+
+
+def saddle(x, y, z, deg=0.0, height=6.0) -> cq.Workplane:
+    """Strain relief: the cable lies on top along +X (turned by deg), one 2.5 mm zip tie goes underneath and around it."""
+    b = box(-3.6, 3.6, -6.5, 6.5, 0, height).cut(box(-1.8, 1.8, -7, 7, height - 4.2, height - 1.8))
+    return b.rotate((0, 0, 0), (0, 0, 1), deg).translate((x, y, z))
+
+
+def label(text, size, origin, normal=(0, 0, 1), x=(1, 0, 0), depth=0.6) -> cq.Workplane:
+    """Letters to engrave: they reach `depth` below the plane through origin. Uses a font that comes with matplotlib."""
+    import matplotlib
+
+    n = V(*normal).normalized()
+    at = V(*origin) - n * depth
+    font = f"{matplotlib.get_data_path()}/fonts/ttf/DejaVuSans-Bold.ttf"
+    return cq.Workplane(cq.Plane(origin=at.toTuple(), xDir=x, normal=normal)).text(text, size, depth + 1, combine=False, fontPath=font)
 
 
 def ring(n, r, phase=0.0):

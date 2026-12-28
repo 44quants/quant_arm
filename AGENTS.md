@@ -17,8 +17,11 @@ uv run qarm accept --emulate                        # acceptance test of a finis
 uv run --group cad python hardware/cad/build.py     # CAD -> STL, STEP, meshes, masses, steps
 uv run --group cad python hardware/cad/check.py     # collisions, clearances, reach of the CAD
 uv run --group cad python hardware/cad/check_assembly.py   # can every part and tool get in?
+uv run --group cad python hardware/cad/check_cables.py     # does every servo lead find a way, how long must it be?
 uv run --group cad python hardware/cad/plates.py    # 3MF plates
-uv run python -m qarm.demo                          # docs/demo.html
+uv run python hardware/cad/guide.py                 # chapter 5, wiring drawing, tables in chapters 4 and 12
+uv run python -m qarm.demo                          # docs/demo.html (--guide: keep the recorded clips)
+uv run python hardware/cad/film.py stills|film      # step pictures, assembly film
 uv run python -m qarm.urdf                          # URDF for ROS, after changes to the geometry
 ```
 
@@ -26,7 +29,7 @@ uv run python -m qarm.urdf                          # URDF for ROS, after change
 
 | File | Role |
 |---|---|
-| `qarm/geometry.py` | **the only place for dimensions, ratios, ranges** |
+| `qarm/geometry.py` | **the only place for dimensions, ratios, ranges, fits** (insert holes, bearing seats) |
 | `qarm/kin.py`, `motion.py`, `plan.py` | inverse kinematics, trajectories, collision-free paths |
 | `qarm/arm.py` | 100 Hz controller, contact detection, limits |
 | `qarm/robot.py`, `kitchen.py`, `house.py`, `bake.py` | skills |
@@ -36,7 +39,7 @@ uv run python -m qarm.urdf                          # URDF for ROS, after change
 | `qarm/mjcf.py`, `sim.py`, `grains.py`, `scenes.py` | simulation |
 | `qarm/vision.py`, `calibrate.py`, `faces.py` | camera |
 | `qarm/server.py`, `mcp.py`, `web/` | interfaces |
-| `hardware/cad/` | parts, assembly steps, checks, renders. `guide.py` writes docs/05-assembly.md |
+| `hardware/cad/` | parts, assembly steps, checks, renders. `wiring.py` and `cables.py` are the electrics as data, `guide.py` turns all of it into the docs |
 | `firmware/` | ESP32 sketches for plants and scale |
 
 ## Rules
@@ -47,5 +50,7 @@ uv run python -m qarm.urdf                          # URDF for ROS, after change
 - Limits stay in `arm.py` and `robot.py`. Do not move them into prompts.
 - Simulator and real arm run the same code. Only `Backend` differs.
 - Anything generated (`hardware/stl`, `step`, `plates`, `qarm/assets`, `docs/demo.html`, `docs/data`) comes from a script. Change the script.
+- The power circuit has two relays on purpose. `tests/test_wiring.py` plays START and STOP on paper; change `wiring.py` only together with it.
+- After a change of a part: `build.py`, then the four checks, `plates.py`, `guide.py`, `qarm.demo --guide`, `film.py`.
 - Every fixed bug gets a test in `tests/`.
 - Numbers in the docs come from `docs/data/*.json`. Say "simulated" as long as nobody has measured it.

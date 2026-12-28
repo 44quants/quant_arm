@@ -30,6 +30,8 @@ SHORT = {"PETG-CF": "petg-cf", "PAHT-CF": "paht-cf", "TPU 95A": "tpu", "PETG": "
 
 def group(t):
     n = t["name"]
+    if n == "power_lid_22":
+        return "2-lid-without-solder"
     return "0-test" if n in TEST else "3-bread" if n in BREAD else "4-two-arms" if n in SECOND else "2-extras" if t["extra"] else "1-arm"
 
 

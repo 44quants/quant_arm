@@ -1,6 +1,6 @@
 # 6. First start and calibration
 
-Plan about an hour. **Until the end of step 4, always keep one hand on the arm and the other on STOP.** Read [safety](07-safety.md) first.
+You come here twice: for step 1 before you [number the servos](05-assembly.md#c-number-the-servos-one-at-a-time), and for the rest when the arm is built. Plan about an hour. **Until the end of step 4, always keep one hand on the arm and the other on STOP.** Read [safety](07-safety.md) first.
 
 ## 1. Software
 
@@ -19,7 +19,9 @@ On Debian and Raspberry Pi OS the group is `dialout`.
 uv run qarm doctor
 ```
 
-Ten servos must answer, with about 12 V and room temperature. If some are missing, check the cable between the last one that answers and the next: 1-2-3-4 is one chain, 5-6-7-8-9-10 the other.
+Ten servos must answer, with about 12 V and room temperature. If some are missing, the program says which lead to check. While the arm is still being built, ask only for the servos that are already in: `uv run qarm doctor --servos 1-4`.
+
+From here on the supply needs its full current: 12.0 V, 5 A or more, OCP off. If it is a 5 A one, set `max_speed` first ([your laboratory supply](12-wiring.md#your-laboratory-supply)).
 
 ## 3. Teach the motors which way is which
 
@@ -63,6 +65,8 @@ uv run qarm calibrate-camera --emulate # a rehearsal in the simulator, moves not
 uv run qarm calibrate-camera
 ```
 
+It does not matter which way round you screwed in the camera: if its pictures are upside down, the program notices and turns them.
+
 The arm looks at the board from 24 poses, works out its own small angle errors and the camera's position, and stores both. In simulation this brought the fingertip error from 11 mm to 0.4 mm:
 
 ![Calibration](img/calibration.png)
@@ -102,6 +106,7 @@ Settings live in `~/.config/quantarm/config.toml`. Everything is optional:
 
 ```toml
 model = "qwen3.8-256k:27b"
+# max_speed = 0.6                # for a 12 V supply with only 5 A
 # pump_port = "/dev/ttyACM1"     # plants: ESP32 with firmware/plants
 # scale_port = "/dev/ttyACM2"    # bread: ESP32 with firmware/scale
 # bakery = true

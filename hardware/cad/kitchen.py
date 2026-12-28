@@ -91,7 +91,7 @@ def cover():
 
 
 add("bowl_cover", cover(), PG, BLACK, infill=0.3, note="lies on the bowl rim, does not touch the dough; a bought 21 cm glass or steel lid works too")
-add("cover_knob", box(-9, 9, -9, 9, 0, 48).edges("|Z").fillet(2).cut(cyl(5.6, 9, (0, 0, -0.01))).edges(">Z").chamfer(1.5), CF, COPPER, infill=0.8, note="M4 insert, screwed on from below")
+add("cover_knob", box(-9, 9, -9, 9, 0, 48).edges("|Z").fillet(2).cut(insert_hole("M4", 9, (0, 0, 0), (0, 0, 1))).edges(">Z").chamfer(1.5), CF, COPPER, infill=0.8, note="M4 insert, screwed on from below")
 
 
 # ---- scale: NA1 beam 97 x 24 x 22 mm between base and platform -------------------------------------------
@@ -105,7 +105,7 @@ def scale_base():
     b = b.cut(slots(0, -1)[0]).cut(box(-47, -27, -6.5, 6.5, -0.1, 2.6))
     for x in (-62, 62):  # overload stops: M4 screws end 1 mm below the platform
         for y in (-62, 62):
-            b = b.union(cyl(12, 18, (x, y, 4.9))).cut(cyl(5.6, 9, (x, y, 14.0))).cut(cyl(4.4, 30, (x, y, 6)))
+            b = b.union(cyl(12, 18, (x, y, 4.9))).cut(insert_hole("M4", 9, (x, y, 22.9), (0, 0, -1))).cut(cyl(4.4, 30, (x, y, 6)))
     b = b.union(tube(5, 2.4, 6, (30, 45, 4.9))).union(tube(5, 2.4, 6, (55, 45, 4.9)))
     return b.union(box(20, 65, 30, 32, 4.9, 12))
 

@@ -21,6 +21,7 @@ class Config:
     model: str = "qwen3.8-256k:27b"
     allowed_hosts: list[str] = field(default_factory=list)  # extra Host names when served on the LAN
     cameras: dict = field(default_factory=dict)  # arm name -> V4L2 device
+    max_speed: float = 1.0  # of the real arm, 0.05 to 1. A 12 V supply below 7 A needs less, see docs/12-wiring.md
     zones: list = field(default_factory=list)  # keep-out boxes in cm: [[zones]] name, min, max
     pump_port: str = ""  # serial port of an ESP32 running firmware/plants
     scale_port: str = ""  # serial port of an ESP32 running firmware/scale

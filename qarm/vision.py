@@ -71,15 +71,18 @@ class CamModel:
 
     @classmethod
     def load(cls, d: dict) -> "CamModel":
-        return cls(**{**d, "R": np.array(d["R"]), "p": np.array(d["p"])}) if d else cls()
+        d = {k: v for k, v in d.items() if k in cls.__dataclass_fields__}  # "focus" and "flip" belong to UsbCamera
+        return cls(**{**d, "R": np.array(d["R"]), "p": np.array(d["p"])}) if "R" in d else cls()
 
 
 # ---- cameras -----------------------------------------------------------------------
 class UsbCamera:
     """V4L2 camera; always returns the newest frame."""
 
-    def __init__(self, device=0, size=(960, 720), focus: int | None = None):
+    def __init__(self, device=0, size=(960, 720), focus: int | None = None, flip=False):
         import threading
+
+        self.flip = flip  # the board sits in its holder the other way round; calibrate-camera finds out
 
         self.cap = cv2.VideoCapture(device, cv2.CAP_V4L2)
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
@@ -97,7 +100,8 @@ class UsbCamera:
         while self.ok:
             r, f = self.cap.read()
             if r:
-                self.frame, self.n = cv2.cvtColor(f, cv2.COLOR_BGR2RGB), self.n + 1
+                f = cv2.cvtColor(f, cv2.COLOR_BGR2RGB)
+                self.frame, self.n = f[::-1, ::-1].copy() if self.flip else f, self.n + 1
 
     def shoot(self):
         import time
@@ -569,6 +573,19 @@ def calibrate(frames, cam: CamModel, intrinsics=True):
     new = CamModel(cam.w, cam.h, cam.f, cam.cx, cam.cy, cam.dist, cam.R @ cv2.Rodrigues(x[5:8])[0], cam.p + x[8:11])
     e = res(x, False).reshape(-1, 2)
     return np.concatenate([[0], x[:5]]), new, float(np.sqrt((e**2).sum(1).mean()))
+
+
+def calibrate_any_way_up(frames, cam: CamModel):
+    """Like calibrate(), but notices a camera that sits upside down. Returns (dq, CamModel, rms, turned).
+
+    The fit alone would hide it: it turns the camera model, the geometry is right, and the language model
+    gets every picture upside down. So the pictures are turned instead and the calibration is done again.
+    """
+    a = calibrate(frames, cam)
+    if a[1].R[:, 0] @ cam.R[:, 0] > 0 and a[2] < 3.0:
+        return *a, False
+    b = calibrate([(q, ids, np.array([cam.w - 1, cam.h - 1]) - uv) for q, ids, uv in frames], cam)
+    return (*b, True) if b[1].R[:, 0] @ cam.R[:, 0] > 0 and b[2] < max(a[2], 3.0) else (*a, False)
 
 
 def calib_poses(n=24, seed=4, centre=(0.27, 0.0)):

@@ -46,7 +46,7 @@ An agent gets every skill plus `ask_arm`, which hands a whole task to the arm's 
 
 The gripper holds bare boards down to 1 mm by their edges, at 6 N for anything marked fragile. `pcb_rest` holds a board upright so that it can be grasped. Useful from day one: fetch and return parts, hold a board up to the camera and read markings, act as a third hand. Say "hold it there", and the arm keeps the position while you solder at a distance from the gripper. Soldering itself and placing SMD parts are beyond its accuracy of about 2 mm.
 
-`tool_pen` replaces the gripper in ten seconds. It holds a probe or a pen of 6 to 12 mm.
+`tool_pen` replaces the gripper: power off, loosen the QuickLock screw, twist, done. It holds a probe or a pen of 6 to 12 mm. The gripper stays on its two leads meanwhile, so lay it down next to the wrist and fix it with a zip tie.
 
 ## Which model?
 

@@ -100,6 +100,18 @@ def unit():
 
 
 # ---- commissioning --------------------------------------------------------------------
+def servo_list(text: str) -> list[int]:
+    """"1-4,7" -> [1, 2, 3, 4, 7]"""
+    out = []
+    for part in text.split(","):
+        a, _, b = part.strip().partition("-")
+        try:
+            out += range(int(a), int(b or a) + 1)
+        except ValueError:
+            raise typer.BadParameter(f"'{text}': write 1-4 or 1,2,5") from None
+    return out
+
+
 def _bus(port):
     from .bus import Bus
 
@@ -133,18 +145,20 @@ def setup_servo(new_id: int = typer.Argument(..., min=1, max=10), port: str = "/
 
 
 @app.command()
-def doctor(port: str = "/dev/ttyACM0"):
+def doctor(port: str = "/dev/ttyACM0", servos: str = typer.Option("1-10", help="only these, for an arm that is still being built: 1-4 or 1,2,5")):
     """Check every servo: presence, voltage, temperature, faults, settings."""
     from .bus import BusError, R, faults
-    from .hardware import SERVOS, SETUP
+    from .hardware import SERVOS, SETUP, chain_hint
 
+    want = [i for i in SERVOS if i in servo_list(servos)]
     b = _bus(port)
     t = Table("servo", "answers", "volt", "temp", "position", "faults", "settings")
-    bad = 0
-    for i in SERVOS:
+    bad, silent = 0, []
+    for i in want:
         if not b.ping(i):
             t.add_row(str(i), "[red]no[/]")
             bad += 1
+            silent.append(i)
             continue
         try:
             wrong = [str(r[0]) for r, v in SETUP.items() if b.read(i, r) != v]
@@ -155,6 +169,8 @@ def doctor(port: str = "/dev/ttyACM0"):
             bad += 1
             t.add_row(str(i), f"[red]{e}[/]")
     con.print(t)
+    for line in chain_hint(silent, want):
+        con.print(line)
     raise typer.Exit(1 if bad else 0)
 
 

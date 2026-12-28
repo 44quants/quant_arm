@@ -1,59 +1,60 @@
 {
  "links": {
   "base": {
-   "mass": 0.61156,
+   "mass": 0.63603,
    "com": [
-    -0.002272,
-    -0.0,
-    0.02823
+    -0.003613,
+    8.4e-05,
+    0.027661
    ],
    "inertia": [
     [
-     0.001575554,
-     -0.0,
-     -2.881e-06
+     0.001598914,
+     3.4e-06,
+     -1.4214e-05
     ],
     [
-     -0.0,
-     0.001235224,
-     -0.0
+     3.4e-06,
+     0.001316244,
+     7.67e-07
     ],
     [
-     -2.881e-06,
-     -0.0,
-     0.002337864
+     -1.4214e-05,
+     7.67e-07,
+     0.002425506
     ]
    ],
    "meshes": [
     "base__body.stl",
     "base__dark.stl",
     "base__metal.stl",
+    "base__rubber.stl",
     "base__screw.stl",
     "base__servo.stl"
    ]
   },
   "turret": {
-   "mass": 0.46599,
+   "mass": 0.46559,
    "com": [
     0.0,
-    -0.00184,
-    0.094804
+    -0.001823,
+    0.094815
    ],
    "inertia": [
     [
-     0.000916248,
+     0.000915818,
      1e-09,
-     2e-09
+     1e-09
     ],
     [
      1e-09,
-     0.000969404,
-     1.548e-06
+     0.000968526,
+     1.576e-06
     ],
     [
-     2e-09,
-     1.548e-06,
-     0.000680873
+     1e-09,
+     1.576e-06,
+     0.00068017
     ]
    ],
    "meshes": [
@@ -66,27 +67,27 @@
    ]
   },
   "upper": {
-   "mass": 0.54579,
+   "mass": 0.54529,
    "com": [
-    -0.012885,
-    -0.001012,
-    0.106936
+    -0.012868,
+    -0.000997,
+    0.10688
    ],
    "inertia": [
     [
-     0.003016993,
-     -1.6188e-05,
-     0.00035233
+     0.00301687,
+     -1.6037e-05,
+     0.000352044
     ],
     [
-     -1.6188e-05,
-     0.002968341,
-     0.000104025
+     -1.6037e-05,
+     0.002968198,
+     0.000103775
     ],
     [
-     0.00035233,
-     0.000104025,
-     0.000618691
+     0.000352044,
+     0.000103775,
+     0.000618002
     ]
    ],
    "meshes": [
@@ -99,27 +100,27 @@
    ]
   },
   "fore": {
-   "mass": 0.32531,
+   "mass": 0.32475,
    "com": [
-    -0.0042,
-    0.001264,
-    0.06278
+    -0.004187,
+    0.001267,
+    0.06274
    ],
    "inertia": [
     [
-     0.000789464,
-     -1.56e-06,
-     2.4392e-05
+     0.00078902,
+     -1.562e-06,
+     2.4283e-05
     ],
     [
-     -1.56e-06,
-     0.000781286,
-     2.7035e-05
+     -1.562e-06,
+     0.000780758,
+     2.7066e-05
     ],
     [
-     2.4392e-05,
-     2.7035e-05,
-     0.000158623
+     2.4283e-05,
+     2.7066e-05,
+     0.000158342
     ]
    ],
    "meshes": [
@@ -162,27 +163,27 @@
    ]
   },
   "wrist": {
-   "mass": 0.14911,
+   "mass": 0.14888,
    "com": [
-    -0.006362,
-    -0.001085,
-    0.009035
+    -0.006339,
+    -0.001087,
+    0.009017
    ],
    "inertia": [
     [
-     0.000107031,
-     7.42e-07,
-     2.0229e-05
+     0.000106969,
+     7.38e-07,
+     2.0191e-05
     ],
     [
-     7.42e-07,
-     0.000121418,
-     -3.189e-06
+     7.38e-07,
+     0.000121299,
+     -3.186e-06
     ],
     [
-     2.0229e-05,
-     -3.189e-06,
-     3.8737e-05
+     2.0191e-05,
+     -3.186e-06,
+     3.8632e-05
     ]
    ],
    "meshes": [
@@ -192,27 +193,27 @@
    ]
   },
   "tool": {
-   "mass": 0.20147,
+   "mass": 0.20277,
    "com": [
-    -0.011372,
-    -0.0,
-    0.035046
+    -0.011797,
+    5.2e-05,
+    0.035124
    ],
    "inertia": [
     [
-     0.000140234,
-     7.32e-07,
-     1.5003e-05
+     0.000140482,
+     1.212e-06,
+     1.5702e-05
     ],
     [
-     7.32e-07,
-     0.000173225,
-     -0.0
+     1.212e-06,
+     0.000177585,
+     -1.2e-07
     ],
     [
-     1.5003e-05,
-     -0.0,
-     0.000137728
+     1.5702e-05,
+     -1.2e-07,
+     0.000142445
     ]
    ],
    "meshes": [
@@ -497,12 +498,169 @@
    ]
   }
  },
+ "plugs": {
+  "0": {
+   "link": "base",
+   "pos": [
+    -48.0,
+    4.0,
+    18.5
+   ],
+   "out": [
+    0,
+    0,
+    1
+   ]
+  },
+  "1": {
+   "link": "base",
+   "pos": [
+    -14.25,
+    54.75,
+    8.8
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "2": {
+   "link": "base",
+   "pos": [
+    -14.25,
+    -54.75,
+    8.8
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "3": {
+   "link": "turret",
+   "pos": [
+    35.0,
+    -25.2,
+    94.69
+   ],
+   "out": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "4": {
+   "link": "turret",
+   "pos": [
+    -35.0,
+    -25.2,
+    94.69
+   ],
+   "out": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "5": {
+   "link": "upper",
+   "pos": [
+    -14.9,
+    -25.2,
+    269.88
+   ],
+   "out": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "6": {
+   "link": "upper",
+   "pos": [
+    -43.5,
+    -25.2,
+    310.75
+   ],
+   "out": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "7": {
+   "link": "fore",
+   "pos": [
+    -14.25,
+    0.0,
+    387.8
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "8": {
+   "link": "wrist",
+   "pos": [
+    0.0,
+    -20.0,
+    485.75
+   ],
+   "out": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "9": {
+   "link": "wrist",
+   "pos": [
+    -14.25,
+    0.0,
+    516.8
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "10": {
+   "link": "tool",
+   "pos": [
+    -14.25,
+    0.0,
+    568.4
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ },
  "parts": [
   {
    "name": "base_body",
    "link": "base",
    "colour": "body",
-   "mass": 0.29867
+   "mass": 0.30333
+  },
+  {
+   "name": "adapter_board",
+   "link": "base",
+   "colour": "servo",
+   "mass": 0.012
+  },
+  {
+   "name": "base_well_plug",
+   "link": "base",
+   "colour": "rubber",
+   "mass": 0.00698
   },
   {
    "name": "base_cover",
@@ -550,7 +708,7 @@
    "name": "j1_hub",
    "link": "turret",
    "colour": "gear",
-   "mass": 0.05135
+   "mass": 0.05137
   },
   {
    "name": "j1_retainer",
@@ -562,7 +720,7 @@
    "name": "turret",
    "link": "turret",
    "colour": "body",
-   "mass": 0.17428
+   "mass": 0.17426
   },
   {
    "name": "shoulder_cap",
@@ -604,13 +762,13 @@
    "name": "upper_left",
    "link": "upper",
    "colour": "body",
-   "mass": 0.14498
+   "mass": 0.14492
   },
   {
    "name": "upper_right",
    "link": "upper",
    "colour": "body",
-   "mass": 0.10643
+   "mass": 0.10638
   },
   {
    "name": "bull_47",
@@ -670,13 +828,13 @@
    "name": "fore_left",
    "link": "fore",
    "colour": "body",
-   "mass": 0.04663
+   "mass": 0.04658
   },
   {
    "name": "fore_right",
    "link": "fore",
    "colour": "body",
-   "mass": 0.03818
+   "mass": 0.03812
   },
   {
    "name": "fore_nose",
@@ -754,7 +912,7 @@
    "name": "wrist_box",
    "link": "wrist",
    "colour": "body",
-   "mass": 0.04245
+   "mass": 0.04242
   },
   {
    "name": "servo_8",
@@ -778,13 +936,13 @@
    "name": "gripper_body",
    "link": "tool",
    "colour": "body",
-   "mass": 0.04647
+   "mass": 0.04645
   },
   {
    "name": "gripper_bed",
    "link": "tool",
    "colour": "dark",
-   "mass": 0.0317
+   "mass": 0.03169
   },
   {
    "name": "gripper_cover",
@@ -796,7 +954,7 @@
    "name": "camera_mount",
    "link": "tool",
    "colour": "dark",
-   "mass": 0.00789
+   "mass": 0.00819
   },
   {
    "name": "camera",
@@ -943,9 +1101,9 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 298.7,
+   "mass_g": 303.3,
    "size_mm": [
-    176.0,
+    175.9,
     175.9,
     60.0
    ],
@@ -954,6 +1112,23 @@
    "supports": "none",
    "watertight": true,
    "note": "stands on the table"
+  },
+  {
+   "name": "base_well_plug",
+   "extra": false,
+   "qty": 1,
+   "material": "TPU 95A",
+   "mass_g": 7.0,
+   "size_mm": [
+    58.3,
+    58.3,
+    2.2
+   ],
+   "walls": 4,
+   "infill": 0.3,
+   "supports": "none",
+   "watertight": true,
+   "note": "closes the hole under the hub, so that no cable gets under the base"
   },
   {
    "name": "base_cover",
@@ -1130,7 +1305,7 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 145.0,
+   "mass_g": 144.9,
    "size_mm": [
     89.0,
     231.0,
@@ -1266,7 +1441,7 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 38.2,
+   "mass_g": 38.1,
    "size_mm": [
     60.0,
     119.4,
@@ -1368,7 +1543,7 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 42.5,
+   "mass_g": 42.4,
    "size_mm": [
     54.4,
     74.0,
@@ -1402,7 +1577,7 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 46.5,
+   "mass_g": 46.4,
    "size_mm": [
     70.7,
     56.0,
@@ -1521,11 +1696,11 @@
    "extra": false,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 7.9,
+   "mass_g": 8.2,
    "size_mm": [
     36.0,
     45.2,
-    26.7
+    28.4
    ],
    "walls": 4,
    "infill": 0.5,
@@ -1538,17 +1713,17 @@
    "extra": true,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 38.3,
+   "mass_g": 46.3,
    "size_mm": [
-    118.0,
-    62.0,
+    134.0,
+    64.0,
     8.0
    ],
    "walls": 4,
    "infill": 0.3,
    "supports": "none",
    "watertight": true,
-   "note": "print first: 6806 seat, M3 and M4 insert holes, servo pocket"
+   "note": "print first: 6806 seat, M3 and M4 insert holes, servo pocket, M2 screw"
   },
   {
    "name": "fit_journal",
@@ -1616,18 +1791,18 @@
    "infill": 0.6,
    "supports": "none",
    "watertight": true,
-   "note": "M6x60 bolt and nut each; hooks over a base ear"
+   "note": "M6x60 screw and two nuts each, head at the bottom; hooks over a base ear"
   },
   {
    "name": "clamp_foot",
    "extra": true,
    "qty": 2,
    "material": "TPU 95A",
-   "mass_g": 2.9,
+   "mass_g": 4.0,
    "size_mm": [
     26.0,
     26.0,
-    5.0
+    7.0
    ],
    "walls": 4,
    "infill": 1.0,
@@ -1674,10 +1849,10 @@
    "extra": true,
    "qty": 1,
    "material": "PETG",
-   "mass_g": 160.8,
+   "mass_g": 216.1,
    "size_mm": [
-    120.0,
-    84.0,
+    162.0,
+    96.0,
     74.0
    ],
    "walls": 4,
@@ -1691,10 +1866,10 @@
    "extra": true,
    "qty": 1,
    "material": "PETG",
-   "mass_g": 43.9,
+   "mass_g": 68.0,
    "size_mm": [
-    120.0,
-    84.0,
+    162.0,
+    96.0,
     4.0
    ],
    "walls": 4,
@@ -1702,6 +1877,23 @@
    "supports": "none",
    "watertight": true,
    "note": "yellow or orange so the stop button stands out"
+  },
+  {
+   "name": "power_lid_22",
+   "extra": true,
+   "qty": 1,
+   "material": "PETG",
+   "mass_g": 66.7,
+   "size_mm": [
+    162.0,
+    96.0,
+    4.0
+   ],
+   "walls": 4,
+   "infill": 0.4,
+   "supports": "none",
+   "watertight": true,
+   "note": "instead of power_lid, for a 22 mm START button with screw terminals (no soldering)"
   },
   {
    "name": "tool_blank",
@@ -1912,7 +2104,7 @@
    "extra": true,
    "qty": 1,
    "material": "PETG-CF",
-   "mass_g": 16.6,
+   "mass_g": 16.7,
    "size_mm": [
     18.0,
     18.0,
@@ -2088,22 +2280,17 @@
   {
    "kind": "M2",
    "length": 6,
-   "qty": 4
-  },
-  {
-   "kind": "M2",
-   "length": 8,
-   "qty": 32
-  },
-  {
-   "kind": "M3",
-   "length": 6,
    "qty": 44
   },
   {
    "kind": "M3",
+   "length": 6,
+   "qty": 48
+  },
+  {
+   "kind": "M3",
    "length": 8,
-   "qty": 34
+   "qty": 30
   },
   {
    "kind": "M3",
@@ -2129,5 +2316,70 @@
  "inserts": {
   "M3": 61,
   "M4": 6
- }
+ },
+ "insert_table": [
+  {
+   "part": "upper_left",
+   "kind": "M3",
+   "holes": 9,
+   "grip": 5.4,
+   "length": 6
+  },
+  {
+   "part": "upper_right",
+   "kind": "M3",
+   "holes": 10,
+   "grip": 6.0,
+   "length": 6
+  },
+  {
+   "part": "base_body",
+   "kind": "M3",
+   "holes": 9,
+   "grip": 3.8,
+   "length": 5
+  },
+  {
+   "part": "fore_left",
+   "kind": "M3",
+   "holes": 9,
+   "grip": 5.0,
+   "length": 5
+  },
+  {
+   "part": "fore_right",
+   "kind": "M3",
+   "holes": 12,
+   "grip": 5.0,
+   "length": 5
+  },
+  {
+   "part": "gripper_bed",
+   "kind": "M3",
+   "holes": 2,
+   "grip": 5.0,
+   "length": 5
+  },
+  {
+   "part": "gripper_body",
+   "kind": "M3",
+   "holes": 6,
+   "grip": 4.6,
+   "length": 5
+  },
+  {
+   "part": "j1_hub",
+   "kind": "M3",
+   "holes": 4,
+   "grip": 5.0,
+   "length": 5
+  },
+  {
+   "part": "j1_hub",
+   "kind": "M4",
+   "holes": 6,
+   "grip": 8.0,
+   "length": 8
+  }
+ ]
 }

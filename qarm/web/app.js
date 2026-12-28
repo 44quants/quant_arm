@@ -350,19 +350,32 @@ function tickClip(dt) {
 const c_len = (c) => c.n / c.fps;
 
 // ---- build guide ------------------------------------------------------------------------------------
-let STEPS, step = 0, stepT = 0, auto = false, building = false, PATHS = [];
+let STEPS, LEADS, step = 0, apart = false, stepT = 0, auto = false, building = false, PATHS = [];
 const V = (a) => new THREE.Vector3(...a).multiplyScalar(0.001);
-function resetBuild() { if (beads && clip === null && DEMO) setBeads(null); building = false; scene.fog.near = 1.8; for (const k in arms) for (const m of Object.values(arms[k].meshes)) { m.visible = true; m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = MAT[m.userData.it.colour]; } }
+function resetBuild() { drawLeads(); if (beads && clip === null && DEMO) setBeads(null); building = false; scene.fog.near = 1.8; for (const k in arms) for (const m of Object.values(arms[k].meshes)) { m.visible = true; m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = MAT[m.userData.it.colour]; } }
 const hot = {}; for (const k in MAT) { hot[k] = MAT[k].clone(); hot[k].emissive = new THREE.Color(0x5eead4); hot[k].emissiveIntensity = 0.16; }
+// servo leads: new ones shine through the plastic, so that you see where they run
+const LEAD = { fresh: new THREE.MeshBasicMaterial({ color: 0xffa726, depthTest: false, transparent: true, opacity: 0.92 }), old: new THREE.MeshStandardMaterial({ color: 0x9a6a2f, roughness: 0.7 }) };
+let leadMeshes = [];
+function drawLeads(old = [], fresh = []) {
+  leadMeshes.forEach((m) => { m.removeFromParent(); m.geometry.dispose(); }); leadMeshes = [];
+  for (const [list, mat] of [[old, LEAD.old], [fresh, LEAD.fresh]]) for (const [x, y] of list) {
+    const l = LEADS.find((c) => c.a === x && c.b === y), c = new THREE.CatmullRomCurve3(l.path.map(V));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(c, l.path.length * 5, 0.0017, 8), mat);
+    if (mat === LEAD.fresh) m.renderOrder = 9;
+    arms[cur].root.add(m); leadMeshes.push(m);
+  }
+}
 function showStep(i, play = true) {
   const a = arms[cur]; if (!a) return; stopClip(); building = true; step = Math.max(0, Math.min(STEPS.length - 1, i));
   const s = STEPS[step]; a.set([0, 0, 0, 0, 0, 0], 0); target = null;
   for (const k in props) props[k].visible = false; setBeads(null);
   // a sub-assembly under construction is shown alone; finished work of its own family stays visible
-  const have = new Set(), subs = {};
+  const have = new Set(), subs = {}, wires = {};
   for (let k = 0; k <= step; k++) {
     const t = STEPS[k], c = subs[t.sub] ||= new Set();
-    if (t.join) { t.join.keys.forEach((x) => c.add(x)); for (const n in subs) if (n !== t.sub && [...subs[n]].some((x) => t.join.keys.includes(x))) delete subs[n]; }
+    if (t.join) { t.join.keys.forEach((x) => c.add(x)); for (const n in subs) if (n !== t.sub && [...subs[n]].some((x) => t.join.keys.includes(x))) { delete subs[n]; (wires[t.sub] ||= []).push(...(wires[n] || [])); delete wires[n]; } }
+    if (k < step) (wires[t.sub] ||= []).push(...t.leads);
     t.parts.forEach((p) => p.keys.forEach((x) => c.add(x))); t.screws.forEach((x) => c.add(x));
   }
   subs[s.sub].forEach((x) => have.add(x));
@@ -372,20 +385,38 @@ function showStep(i, play = true) {
   s.parts.forEach((p) => path(p.keys, p.path, p.path.length > 1 ? 1.5 : 1.1));
   t0 += 0.25;
   s.screws.forEach((k) => { const it = a.meshes[k].userData.it; PATHS.push({ keys: [k], pts: [it.dir.map((d) => -d * 45), [0, 0, 0]].map(V), t0, dur: 0.55, screw: true }); t0 += 0.07; });
+  drawLeads(wires[s.sub], s.leads);
   const fresh = new Set(PATHS.flatMap((p) => p.keys));
   const box = new THREE.Box3();
-  for (const k in a.meshes) { const m = a.meshes[k]; m.visible = have.has(k); m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = (fresh.has(k) ? hot : MAT)[m.userData.it.colour]; if (m.visible) box.expandByObject(m); }
+  for (const k in a.meshes) { const m = a.meshes[k]; m.visible = have.has(k); m.position.copy(m.userData.rest); m.rotation.set(0, 0, 0); m.material = (fresh.has(k) ? hot : MAT)[m.userData.it.colour]; if (fresh.has(k)) box.expandByObject(m); }
   stepT = play ? 0 : 1e9; PATHS.end = Math.max(...PATHS.map((p) => p.t0 + p.dur), 0);
-  const c = box.getCenter(new THREE.Vector3()), r = Math.max(box.getSize(new THREE.Vector3()).length(), 0.14);
-  goal = { c, d: r * 2.0 };
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(box.getSize(new THREE.Vector3()).length() * 1.15, 0.16);
+  const [around, up] = s.view.map((x) => x * Math.PI / 180);
+  goal = { c, d: r * (apart ? 2.35 : 1.9), dir: new THREE.Vector3(Math.cos(up) * Math.cos(around), Math.cos(up) * Math.sin(around), Math.sin(up)) };
+  if (apart) c.addScaledVector(fly(0, 0.5), 0.6);
   $("#stepno").value = `${step + 1} / ${STEPS.length}`; $("#steptitle").textContent = s.title; $("#steptext").textContent = s.text; $("#stepcheck").textContent = s.check ? "Check: " + s.check : "";
   $("#stepneed").replaceChildren(...Object.entries({ ...(s.tools ? { Tools: s.tools } : {}), ...(Object.keys(s.fasteners).length ? { Screws: Object.entries(s.fasteners).map(([k, n]) => `${n} × ${k.replace("x", "×")}`).join(", ") } : {}) }).flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
   $("#prev").disabled = step === 0; $("#next").disabled = step === STEPS.length - 1;
 }
 let goal = null;
+function glide(dt) {
+  const t = 1 - Math.exp(-dt * 4), d = cam.position.clone().sub(orbit.target); orbit.target.lerp(goal.c, t);
+  const len = d.length() + (goal.d - d.length()) * t;
+  if (goal.dir) { // turn around the vertical axis, never through the part
+    const to = goal.dir, az = Math.atan2(d.y, d.x), el = Math.asin(d.z / d.length()), turn = Math.atan2(Math.sin(Math.atan2(to.y, to.x) - az), Math.cos(Math.atan2(to.y, to.x) - az));
+    const A = az + turn * t, E = el + (Math.asin(to.z) - el) * t; d.set(Math.cos(E) * Math.cos(A), Math.cos(E) * Math.sin(A), Math.sin(E));
+  }
+  cam.position.copy(orbit.target).add(d.setLength(len)); return len;
+}
+// where new parts wait in the "how it goes in" pictures: parts one above the other, screws outermost
+function fly(k, f) { const p = PATHS[k], d = p.pts[0].clone(); return d.setLength(p.screw ? 0.075 : Math.min(d.length(), 0.10) * f); }
 function tickBuild(dt) {
   stepT += dt; const a = arms[cur];
-  for (const p of PATHS) {
+  if (apart) {
+    const n = PATHS.filter((p) => !p.screw).length;
+    PATHS.forEach((p, i) => { const o = fly(i, n > 1 ? 0.35 + 0.6 * i / (n - 1) : 0.5); for (const k of p.keys) a.meshes[k].position.copy(a.meshes[k].userData.rest).add(o); });
+  }
+  else for (const p of PATHS) {
     const u = Math.min(1, Math.max(0, (stepT - p.t0) / p.dur)), e = u * u * (3 - 2 * u), n = p.pts.length - 1, x = Math.min(e * n, n - 1e-6), i = Math.floor(x);
     const o = p.pts[i].clone().lerp(p.pts[i + 1], x - i);
     for (const k of p.keys) {
@@ -394,7 +425,7 @@ function tickBuild(dt) {
       if (p.twist) { const w = (1 - Math.max(0, (u - 0.75) / 0.25)) * p.twist * Math.PI / 180, L = m.parent.userData.off || { x: 0, y: 0 }; m.rotation.z = w; const c = Math.cos(w), s = Math.sin(w), X = m.userData.rest.x + L.x, Y = m.userData.rest.y + L.y; m.position.x = X * c - Y * s - L.x + o.x; m.position.y = X * s + Y * c - L.y + o.y; }
     }
   }
-  if (goal) { const t = 1 - Math.exp(-dt * 4), d = cam.position.clone().sub(orbit.target); orbit.target.lerp(goal.c, t); d.setLength(d.length() + (goal.d - d.length()) * t); cam.position.copy(orbit.target).add(d); if (stepT > 1.6) goal = null; }
+  if (goal) { glide(dt); if (stepT > 1.6) goal = null; }
   if (auto && stepT > PATHS.end + 1.4) { if (step < STEPS.length - 1) showStep(step + 1); else auto = false; }
 }
 
@@ -473,15 +504,16 @@ function frame(now) {
   if (latest) showStatus(latest);
   if (latest && tab !== "build" && !(tab === "parts" && +$("#explode").value)) applyState(latest);
   if (clip) tickClip(dt); if (building) tickBuild(dt);
-  else if (goal) { const t = 1 - Math.exp(-dt * 4), d = cam.position.clone().sub(orbit.target); orbit.target.lerp(goal.c, t); d.setLength(d.length() + (goal.d - d.length()) * t); cam.position.copy(orbit.target).add(d); if (Math.abs(d.length() - goal.d) < 0.01) goal = null; }
+  else if (goal && Math.abs(glide(dt) - goal.d) < 0.01) goal = null;
   if (tab === "move") { syncSliders(); if (DEMO) { const p = new THREE.Vector3().setFromMatrixPosition(arms[cur].tcp()); tele({ "Tip x y z": p.toArray().map((x) => (x * 100).toFixed(1)).join("  ") + " cm" }); } }
   orbit.update(); gl.render(scene, cam); requestAnimationFrame(frame);
 }
 
-[GEO, STEPS] = await Promise.all([loadPack(), DEMO ? DEMO.steps : fetch("assets/steps.json").then((r) => r.json())]);
+const asset = (n) => fetch(`assets/${n}.json`).then((r) => r.json());
+[GEO, STEPS, LEADS] = await Promise.all([loadPack(), DEMO ? DEMO.steps : asset("steps"), DEMO ? DEMO.leads : asset("cables")]);
 LIM = [[-150, 150], [-55, 90], [-15, 145], [-165, 165], [-95, 115], [-165, 165]].map((r) => r.map((d) => d / 57.29578));
 buildSliders(); listParts();
-globalThis.qarm = { show, showStep, explode, cam, orbit, get arms() { return arms; }, setT: (t) => { stepT = t; }, playClip, seek: (t) => { clipT = t; } };
+globalThis.qarm = { show, showStep, explode, cam, orbit, get arms() { return arms; }, setT: (t) => { stepT = t; }, setApart: (v) => { apart = v; }, snap: () => { if (goal) glide(99); }, playClip, seek: (t) => { clipT = t; } };
 if (DEMO) {
   status("simulation demo"); arms.a1 = new ArmView(GEO); cur = "a1"; arms.a1.set(HOME, 0.03);
   $("#clips").append(...DEMO.clips.map((c) => { const b = el("button", "", c.title); b.onclick = () => playClip(c, b); return b; }));

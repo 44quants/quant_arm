@@ -24,7 +24,7 @@ sys.path[:0] = [str(HERE), str(ROOT)]
 import extras  # noqa: E402
 import kitchen  # noqa: E402, F401  (adds the bread station to extras.PARTS)
 import parts as P  # noqa: E402
-from lib import SCREWS, put, screw_solid, servo, servo_horns  # noqa: E402
+from lib import S_CONN, SCREWS, put, screw_solid, servo, servo_horns  # noqa: E402
 
 from qarm import geometry as g  # noqa: E402
 
@@ -53,6 +53,17 @@ def horn_loc(sid, link, loc):
     """Shaft frame of the servo re-expressed in the link its horns turn with."""
     a, b = LINK_ORIGIN[link], LINK_ORIGIN[HORN_LINK[sid]]
     return cq.Location(cq.Vector(*[a[i] - b[i] for i in range(3)])) * loc
+
+
+def plugs():
+    """Cable socket of every servo and of the adapter board: position in the zero pose [mm] and the way out."""
+    t = P.BOARD_Z + 9.5
+    out = {0: dict(link="base", pos=[P.BOARD_X + 30.5, 4.0, t], out=[0, 0, 1])}
+    for sid, link, loc in P.SERVO_LOCS:
+        o = cq.Location(cq.Vector(*LINK_ORIGIN[link])) * loc
+        a, b = ((o * cq.Location(cq.Vector(-14.25, 0, S_CONN - d))).toTuple()[0] for d in (0, 1))
+        out[sid] = dict(link=link, pos=[round(v, 2) for v in a], out=[round(b[i] - a[i], 3) for i in range(3)])
+    return out
 
 
 def mesh(shape, tol=0.04, ang=0.2) -> trimesh.Trimesh:
@@ -125,7 +136,7 @@ def write_steps(path, links):
     subs, out = {}, []
     for s in STEPS:
         cur = subs.setdefault(s["sub"], [])
-        e = dict(title=s["title"], text=s["text"], tools=s["tools"], check=s["check"], sub=s["sub"], parts=[], screws=[], join=None)
+        e = dict(title=s["title"], text=s["text"], tools=s["tools"], check=s["check"], sub=s["sub"], view=s["view"], leads=s["leads"], parts=[], screws=[], join=None)
         if s["join"]:
             moved = subs.pop(s["join"]) if s["join"] != s["sub"] else []
             e["join"] = dict(keys=list(moved), path=[list(p) for p in JOIN_PATH[s["join"]]], twist=60 if s["join"] == "grip" else 0)
@@ -144,6 +155,45 @@ def write_steps(path, links):
         e["fasteners"] = dict(kinds)
         out.append(e)
     path.write_text(json.dumps(out, indent=1))
+
+
+def insert_table():
+    """Which printed part gets which brass inserts. Found by feeling along every screw, so it cannot disagree with the CAD."""
+    from manifold3d import Manifold, Mesh
+
+    def man(m):
+        x = Mesh(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.uint32))
+        x.merge()
+        return Manifold(x)
+
+    parts = [(p.name, p.link, man(mesh(p.shape, 0.05, 0.2))) for p in P.PARTS if p.printed]
+    out: dict = {}
+    for s in (s for s in SCREWS if s.insert):
+        z = np.array(s.dir, float) / np.linalg.norm(s.dir)
+        x = np.cross(z, [0, 1, 0] if abs(z[1]) < 0.9 else [1, 0, 0])
+        x /= np.linalg.norm(x)
+        r, near = g.INSERT_HOLE[s.kind] / 2, [(n, m) for n, l, m in parts if l == s.link]
+
+        def around(t):  # share of a thin collar around the hole that is plastic, per part
+            c = Manifold.cylinder(0.2, r + 0.8, r + 0.8, 24) - Manifold.cylinder(1, r + 0.15, r + 0.15, 24).translate((0, 0, -0.4))
+            c = c.transform(np.column_stack([x, np.cross(z, x), z, np.array(s.pos, float) + z * t]))
+            return {n: (c ^ m).volume() / c.volume() for n, m in near}
+
+        end = around(s.length - 0.6)
+        seat = max(end, key=end.get)
+        if end[seat] < 0.3:
+            raise ValueError(f"{s.link}:{s.note} {s.kind}x{s.length}: no plastic around the end of this screw {end}")
+        top = next(t for t in np.arange(0.2, s.length, 0.2) if around(t)[seat] > 0.7 * end[seat])
+        grip = s.length - top + 0.2  # length of thread inside the insert's part
+        k = (seat, s.kind)
+        e = out.setdefault(k, dict(part=seat, kind=s.kind, holes=0, grip=grip))
+        e["holes"] += 1
+        e["grip"] = min(e["grip"], grip)
+    for e in out.values():
+        have = g.INSERT_LENGTHS[e["kind"]]
+        e["length"] = have[1] if e["part"] in g.LONG_INSERTS else have[0]
+        e["grip"] = round(float(min(e["grip"], e["length"])), 1)
+    return sorted(out.values(), key=lambda e: (e["kind"], -e["length"], e["part"]))
 
 
 def main():
@@ -230,8 +280,9 @@ def main():
 
     screws = Counter((s.kind, int(s.length)) for s in SCREWS)
     inserts = Counter(s.kind for s in SCREWS if s.insert)
-    out = dict(links=man_links, parts=manifest_parts, print=table, link_origin=LINK_ORIGIN, pin_parent=PIN_PARENT,
+    out = dict(links=man_links, plugs=plugs(), parts=manifest_parts, print=table, link_origin=LINK_ORIGIN, pin_parent=PIN_PARENT,
                screws=[dict(kind=k, length=n, qty=q) for (k, n), q in sorted(screws.items())], inserts=dict(inserts))
+    out["insert_table"] = insert_table()
     (assets / "arm.json").write_text(json.dumps(out, indent=1))
     per = {}
     for t in table:

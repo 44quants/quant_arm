@@ -298,7 +298,7 @@ def build(session: Session, cfg: Config) -> FastAPI:
             session.pool.submit(session.switch, m["name"])
         elif c == "speed":
             for a in r.arms.values():
-                a.scale = float(np.clip(m.get("v", 1), 0.05, 1.0))
+                a.scale = float(np.clip(m.get("v", 1), 0.05, 1.0))  # Arm keeps it below its top speed
         elif c == "reset":
             for a in r.arms.values():
                 try:
@@ -364,9 +364,10 @@ def make_real(names: list[str], cfg: Config):
             h = HardwareArm(Bus.open(c.port), c)
             h.torque(True)
             arms.append(Arm(h))
+            arms[-1].top_speed = float(np.clip(cfg.max_speed, 0.05, 1.0))
             mounts.append(Mount(n, tuple(c.pos), c.yaw))
             models[n] = CamModel.load(c.camera)
-            cams[n] = UsbCamera(cfg.cameras.get(n, 0), (models[n].w, models[n].h), c.camera.get("focus") if c.camera else None)
+            cams[n] = UsbCamera(cfg.cameras.get(n, 0), (models[n].w, models[n].h), c.camera.get("focus"), c.camera.get("flip", False))
         r = Robot(arms, mounts, Runner(arms), lambda: [])
         r.perceive = r.memory = WorldModel(Scanner(r, cams, models, cfg.model, cfg.ollama_url))
         if cfg.pump_port:

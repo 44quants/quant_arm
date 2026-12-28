@@ -32,6 +32,16 @@ IDLE_A = 0.18
 ENC_COUNTS = 4096
 SERVO_BACKLASH_DEG = 0.87  # measured by Robonine (datasheet says <= 0.5)
 
+# ---- fits: change these after your test plate, then run hardware/cad/build.py ------
+# Printed hole for a melted-in brass insert [mm]: between the insert's pilot and its outer diameter.
+INSERT_HOLE = {"M3": 3.9, "M4": 5.1}
+INSERT_SIZE = {"M3": (3.8, 4.2), "M4": (5.0, 5.5)}  # tip, body of the inserts in docs/03-shopping-list.md
+INSERT_LENGTHS = {"M3": (5, 6), "M4": (8, 8)}  # normal, long
+LONG_INSERTS = ("upper_left", "upper_right")  # the rest gets the normal length: the nose holes in the forearm are only 5.6 mm deep
+SELF_TAP = {"M2": 1.7, "M3": 2.8}  # hole for a screw that cuts its own thread into plastic
+BEARING_FIT = 0.10  # printed bore larger than the bearing's outer ring
+JOURNAL_FIT = 0.08  # printed shaft smaller than the bearing's inner ring
+
 # ---- gears ------------------------------------------------------------------
 MODULE = 1.5
 PRESSURE_ANGLE = 20.0

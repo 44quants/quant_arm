@@ -26,6 +26,8 @@ SERVOS = [s for j in g.JOINTS for s in j.servos] + [g.GRIP_SERVO]
 JOINT_OF = {s: i for i, j in enumerate(g.JOINTS) for s in j.servos}
 GRIP_R = g.MODULE * g.GRIP_PINION / 2  # mm per rad of the gripper pinion
 
+CHAINS = {"A": (1, 2, 3, 4), "B": (5, 6, 7, 8, 9, 10)}  # the two leads, in the order in which the servos are plugged together
+
 SETUP = {  # EEPROM values every servo gets
     R.RETURN_DELAY: 0, R.MODE: 0, R.P: 32, R.D: 32, R.I: 0, R.DEAD_CW: 1, R.DEAD_CCW: 1,
     R.MAX_TEMP: 70, R.MAX_CURRENT: 310, R.PROT_TORQUE: 20, R.PROT_TIME: 200, R.OVERLOAD: 80,
@@ -163,6 +165,23 @@ def setup_servo(bus: Bus, sid: int):
     """Factory settings -> QuantArm settings, and shaft to its centre."""
     bus.eeprom(sid, SETUP)
     bus.write(sid, R.TORQUE_ON, 0)
+
+
+def chain_hint(silent: list[int], asked: list[int]) -> list[str]:
+    """Where to look when servos do not answer."""
+    if silent and silent == asked:
+        return ["No servo answers. Is START pressed, does the supply show 12 V, are the yellow jumpers of the adapter on B, is the USB cable in?",
+                "Two servos with the same number also silence each other: connect them one at a time and run qarm setup-servo again."]
+    out = []
+    for name, ids in CHAINS.items():
+        dead = [i for i in ids if i in silent]
+        if not dead:
+            continue
+        first, k = dead[0], ids.index(dead[0])
+        lead = f"the lead from servo {ids[k - 1]} to servo {first}" if k else f"lead {name}, from the adapter to servo {first}"
+        rest = [i for i in ids[k:] if i in asked]
+        out.append(f"Check {lead}: push both plugs in until they click." if dead == rest else f"Servo {first} is silent but a later one on its lead answers, so the cable is fine. Its number is probably wrong: connect it alone and run qarm setup-servo {first}.")
+    return out
 
 
 def set_mid(bus: Bus, sid: int):

@@ -10,6 +10,7 @@ This arm is small, but at 10 Nm it can pinch a finger, knock over a cup of coffe
 | A joint is blocked | stops after 0.25 s |
 | A servo reaches 68 °C, or the supply drops below 10.2 V | stops and says so |
 | Something is too heavy | feels it in the first millimetres of the lift and sets it down again |
+| The power comes back after a cut | stays off until someone presses START |
 | A keep-out zone | plans around it, and stops if it is pushed into it |
 | The model asks for nonsense | skills check reach, collisions, force and object names; the model never controls joints |
 | The scale stops answering while pouring | stops pouring |
@@ -41,7 +42,9 @@ Layer lines in prints hold dough and cannot be cleaned properly. In this design 
 
 ## Electricity
 
-All wiring in the arm is 12 V and safe to touch, but a short circuit at 10 A melts wires and can start a fire. Therefore: fuse next to the supply, 1.5 mm² wire before the splitter, no bare ends, power box from fibre-free PETG. Mains voltage stays inside a closed, bought power brick.
+All wiring in the arm is 12 V and safe to touch, but a short circuit at 10 A melts wires and can start a fire. Therefore: fuse next to the supply, 1.5 mm² wire up to the connectors in the base, no bare ends, power box from fibre-free PETG. Mains voltage stays inside a closed, bought power supply.
+
+**STOP must be tested before the first servo is connected**, with the table in [power box and wiring](12-wiring.md#test-the-box-without-the-arm), and once a month after that. The drawing in older copies of this project had a fault: STOP did not switch off.
 
 ## Network and privacy
 

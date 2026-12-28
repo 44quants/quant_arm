@@ -5,7 +5,9 @@ The table is also there [as CSV](shopping-list.csv).
 Prices were read from botland.com.pl on **26 December 2026**, in PLN with VAT. Stock changes, so check it before you order.
 Everything marked *elsewhere* is something Botland does not sell or had out of stock. Those prices are estimates.
 
-**One complete arm: about 2490 PLN.** Botland 2176 PLN, other shops about 314 PLN. The limit was 3000 PLN.
+**One complete arm: about 2600 PLN.** Botland 2176 PLN, other shops about 426 PLN. The limit was 3000 PLN.
+
+**You do not need to solder anything**, if you take the ready-made servo leads and the START button with screw terminals. More about that in [power box and wiring](12-wiring.md).
 
 ## Botland, one arm
 
@@ -18,7 +20,7 @@ Everything marked *elsewhere* is something Botland does not sell or had out of s
 | Bambu PAHT-CF black, 0.5 kg (gears) | 1 | 249.00 | 249.00 | in stock | [25564](https://botland.com.pl/filamenty-nylon/25564-filament-bambu-lab-paht-cf-175mm-05kg-w-zestawie-z-wielorazowa-szpula-black-6975337031833.html) |
 | Rosa3D Flex 96A, 0.5 kg (finger pads, feet; 15 g is enough) | 1 | 89.90 | 89.90 | in stock | [21376](https://botland.com.pl/filamenty-elastyczne/21376-filament-rosa3d-flex-96a-175mm-05kg-black-5907753131119.html) |
 | Bambu PETG Basic refill, 1 kg (power box, trays) | 1 | 73.90 | 73.90 | in stock | [29132](https://botland.com.pl/filamenty-petg/29132-filament-bambu-lab-petg-basic-refill-175mm-1kg-black-6937285509888.html) |
-| Brass inserts M2 to M3, 500 pcs (you need 61 × M3) | 1 | 59.00 | 59.00 | in stock | [22040](https://botland.com.pl/postprocessing-i-laczenie-filamentow/22040-mosiezny-gwint-insert-do-druku-3d-rozne-rozmiary-zestaw-500-sztuk-justpi-5904422383558.html) |
+| Brass inserts M2 to M3, 500 pcs (you need 46 × M3×5 and 19 × M3×6) | 1 | 59.00 | 59.00 | in stock | [22040](https://botland.com.pl/postprocessing-i-laczenie-filamentow/22040-mosiezny-gwint-insert-do-druku-3d-rozne-rozmiary-zestaw-500-sztuk-justpi-5904422383558.html) |
 | Momentary button PBW-12B, 12 mm thread (START) | 1 | 12.90 | 12.90 | in stock | [9794](https://botland.com.pl/przelaczniki-przyciskowe-i-elektryczne/9794-przelacznik-on-off-monostabilny-pbw-12b-2a-250v-5904422314248.html) |
 | Fuse holders 5×20 with wires, 10 pcs | 1 | 10.60 | 10.60 | in stock | [5473](https://botland.com.pl/bezpieczniki/5473-gniazdo-bezpiecznika-5x20mm-z-przewodami-10szt-5903351245982.html) |
 | Heat-shrink set | 1 | 9.95 | 9.95 | in stock | [5375](https://botland.com.pl/rurki-termokurczliwe/5375-zestaw-rurek-termokurczliwych-100szt-rozne-kolory-5901969414615.html) |
@@ -35,16 +37,22 @@ If you already own flexible filament, plain PETG or hex keys, the sum drops by u
 | Bearing 6806-2RS (30×42×7) | 6 | 26 | seen for 3.50 to 4.32 each at poltech24.pl and zaopatrzenie24.pl |
 | Bearing 6810-2RS (50×65×7) | 2 | 40 | |
 | Desktop power supply **12 V, 10 A**, enclosed brick, CE marked | 1 | 100 | see "Power" below |
-| Emergency stop button 22 mm, latching, **NC** contact | 1 | 20 | Botland's 30 mm one (9800) was sold out |
-| Automotive relay 12 V 30 A, 4 pins, with socket | 1 | 15 | |
+| Emergency stop button 22 mm, latching, **NC** contact, screw terminals | 1 | 20 | Botland's 30 mm one (9800) was sold out |
+| Automotive relay 12 V 30 A, 4 or 5 pins, body 28 × 28 mm, **with a wired socket** | 2 | 30 | two are needed, or STOP does not work: see [wiring](12-wiring.md) |
 | Hex socket screws, see the table below | | 45 | |
-| M4 inserts, 8 mm long | 6 (+4 for the scale) | 5 | |
-| M6×60 bolt and nut, for the desk clamps | 2 | 3 | |
-| Wire 1.5 mm² (power), extra 3-pin servo leads 30 to 50 cm | | 20 | servos come with short leads |
+| M4 inserts, 8 mm long, 5.5 mm outside | 6 (+4 for the scale) | 5 | |
+| M6×60 screw, threaded to the head, for the desk clamps | 2 | 3 | and 4 nuts M6 |
+| Wire 1.5 mm² (3 m) and 0.5 mm² (2 m) | | 12 | |
+| Servo leads 5264-3PIN, pack with 3 × 30 cm and 3 × 90 cm | 1 | 25 | [Waveshare 34322](https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322), 3 USD plus shipping. The servos come with 15 cm only. Kamami lists packs of six: 34171 (30 cm) and 34172 (90 cm); then take one of each |
+| Push button 22 mm, **NO** contact, screw terminals (START without soldering) | 1 | 15 | instead of PBW-12B |
 | Fast fuses 10 A, 5×20 | 5 | 3 | |
-| Lever connectors, 5 wires (WAGO 221-415 or similar) | 4 | 12 | split the power |
+| Lever connectors, 5 wires (WAGO 221-415 or similar) | 8 | 24 | six in the power box, two in the base |
 | Blue threadlocker, PTFE or silicone grease | | 25 | |
-| | | **≈ 314** | |
+| USB-A to USB-C cable, 2 m, **with data** | 1 | 14 | computer to servo adapter. The adapter comes without one, and charge-only cables do not work |
+| Multimeter, the simplest one | 1 | 30 | not strictly needed, but it finds a swapped wire before a servo does |
+| CA glue (superglue), flexible if you can get it | 1 | 5 | soft pads into the fingers |
+| Zip ties 2.5 × 100 mm | 10 | 4 | sold in hundreds; adapter board, cable strain relief |
+| | | **≈ 426** | |
 
 ### Screws
 
@@ -52,16 +60,17 @@ Botland's 1000-piece set (49 PLN) has no M3×8 and no M3×12, so buy by the piec
 
 | Screw | Needed | Buy | Where it goes |
 |---|---:|---:|---|
-| M2×6 self-tapping | 4 | 10 | wrist servo |
-| M2×8 self-tapping | 32 | 40 | servo cases |
-| M3×6 | 44 | 50 | servo horns |
-| M3×8 | 34 | 40 | covers |
-| M3×10 | 16 | 20 | hub, shells |
+| M2×6 | 44 | 0 | servo cases, adapter board, camera. They come with the servos: **sort the bags first**, then buy what is missing |
+| M3×6 | 48 | 60 | servo horns, nose of the forearm |
+| M3×8 | 30 | 40 | covers |
+| M3×10 | 20 | 30 | hub, shells, power box lid |
 | M3×12 | 24 | 30 | gears, axles, fingers |
 | M3×20 | 8 | 10 | right-hand axles |
 | M4×12 | 6 | 10 | turret |
 
-For the extras: 4 × M3×10 (power box lid), 6 × M3×10 (pen holder). For two arms: 8 × M3×12 and 4 × M6×20 for the rails. For the bread station: 2 × M4×20 with nuts (jar clamps), 4 × M4×16 (scale stops), 1 × M4×12 (cover knob), 2 × M3×10 (spoon grip), 4 countersunk M6×12 (load cell; check the thread of yours first).
+Take hexagon socket screws with a cylinder head (DIN 912).
+
+For the extras: 6 × M3×10 (pen holder). For two arms: 8 × M3×12 and 4 × M6×20 for the rails. For the bread station: 2 × M4×20 with nuts (jar clamps), 4 × M4×16 (scale stops), 1 × M4×12 (cover knob), 2 × M3×10 (spoon grip), 4 countersunk M6×12 (load cell; check the thread of yours first).
 
 ## The servos are the thing to solve first
 
@@ -76,6 +85,8 @@ Do **not** buy the 7.4 V version (ST3215-HS or "C001/C044"): it is weaker, and 1
 ## Power
 
 The arm draws 2.5 A on average and up to 6 A for moments (simulated). An enclosed 12 V 10 A desktop brick has room to spare, and you never touch mains voltage.
+
+**Do you own a laboratory supply with 12 V and 5 A?** Then use it and save the brick. It is even better for the first tests, because it limits the current when something is wired wrong. The arm has to move a little slower: one line in the settings, see [your laboratory supply](12-wiring.md#your-laboratory-supply).
 
 Botland only had open or LED supplies: [GPV-100-12, 8.3 A, 69.90 PLN](https://botland.com.pl/zasilacze-montazowe/8685-zasilacz-do-tasm-i-paskow-led-wodoodporny-gpv-100-12-12v-83a-100w-5901885208251.html). It works too, but has bare mains wires. **An electrician should fit the plug.**
 

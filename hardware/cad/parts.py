@@ -31,8 +31,8 @@ Y_G0, Y_G1 = 13.0, 27.0  # bull gear
 CH_L = (-37.5, -29.0)  # fixed cheeks, bearing pockets open to the inside
 CH_R = (28.5, 37.0)
 LIP = 1.5
-BRG_FIT = 0.10  # printed bore oversize for 6806 / 6810 outer race
-JRN_FIT = 0.08  # printed journal undersize
+BRG_FIT, JRN_FIT = g.BEARING_FIT, g.JOURNAL_FIT
+M2_PLATE = 2.4  # plastic under the head of a servo screw: the M2x6 from the servo's own bag then grips 3.6 mm
 
 GF = lambda y0: frame((0, y0, 0), (0, 1, 0), (1, 0, 0))  # noqa: E731  gear frame: z->+Y, y->-Z
 
@@ -76,7 +76,7 @@ def cradle(zp, depth=12.0, wall=3.0, posts=True, slot=True):
     return r
 
 
-def cradle_screws(tool, loc, link, z_head, length=8):
+def cradle_screws(tool, loc, link, z_head=S_REAR_LID - M2_PLATE, length=6):
     """Holes and M2 screws through the cradle posts; heads sunk to z_head."""
     for x, y in S_REAR_HOLES:
         a = (loc * cq.Location(V(x, y, z_head))).toTuple()[0]
@@ -126,40 +126,72 @@ def make_base():
     add_, tools = [], []
     for loc in j1_locs:
         add_.append(put(cradle(4 - Z_J1_HORN), loc))
-        cradle_screws(tools, loc, "base", S_REAR_LID - 3.0)
+        cradle_screws(tools, loc, "base")
         tools.append(put(box(-20.5, -8, -9.4, 9.4, -60, S_REAR_LID - 3.6), loc))  # plug window
     b = union(b, *add_)
     # cover bosses
     for x, y in ring(6, R_BASE - 6.5, 0):
         b = b.union(cyl(9, Z_BASE - 3.0 - 30, (x, y, 30)).union(
             cq.Workplane(obj=cq.Solid.makeCone(0.5, 4.5, 8, V(x, y, 22), V(0, 0, 1)))))
-        tools.append(hole(4.1, 8, (x, y, Z_BASE - 3.0), (0, 0, -1)))
+        tools.append(insert_hole("M3", 8, (x, y, Z_BASE - 3.0), (0, 0, -1)))
         screw("M3", 8, "base", (x, y, Z_BASE), (0, 0, -1), note="cover")
     b = b.intersect(cyl(2 * R_BASE, 80).union(ears))
     # bearing column
     tools += [cyl(65 + BRG_FIT, 60, (0, 0, 10)), cyl(58, 30, (0, 0, -1))]
     for x, y in ring(3, 36, 60):
-        tools.append(hole(4.1, 8, (x, y, 44), (0, 0, -1)))
+        tools.append(insert_hole("M3", 8, (x, y, 44), (0, 0, -1)))
         screw("M3", 8, "base", (x, y, 47), (0, 0, -1), note="J1 race clamp")
     # mounting holes, M6
     for k in range(4):
         a = math.radians(45 + 90 * k)
         tools.append(cyl(6.6, 20, (MOUNT_R * math.cos(a), MOUNT_R * math.sin(a), -1)))
-    # rear I/O: USB-C, 12 V gland, expansion port; side vents
-    tools += [box(-95, -80, -26, -12, 9, 18), cyl(12.2, 20, (-95, 0, 14), (1, 0, 0)), box(-95, -80, 12, 26, 9, 18)]
+    # rear: USB-C of the adapter board, 12 V cable; vents
+    pa = math.radians(POWER_IN)
+    tools += [box(-95, -78, USB_Y - 7.5, USB_Y + 7.5, 7, 17.5), cyl(8.2, 20, (95 * math.cos(pa), 95 * math.sin(pa), 12.4), (-math.cos(pa), -math.sin(pa), 0))]
     for k in (-3, -2, 2, 3):
         tools.append(box(-95, -78, k * 9 - 1.6, k * 9 + 1.6, 26, 46))
         tools.append(box(78, 95, k * 9 - 1.6, k * 9 + 1.6, 26, 46))
-    # cable passages from the column to the bay
-    tools.append(box(-45, -25, -9, 9, 18, 33))
-    # driver board standoffs (Waveshare Bus Servo Adapter A, 42 x 33 mm, zip-tie slots)
-    b = b.union(box(-82, -46, -19, -16, 3.5, 9)).union(box(-82, -46, 16, 19, 3.5, 9))
+    # floor channels: servo 1 to servo 2, and the board to the open bottom of the hub, all below the lower bearing
+    tools += [box(-27, -13, -47, 47, 1.6, 8.4), box(-47, -20, -7, 7, 1.6, 8.4)]
+    # posts for the adapter board, screwed down with four M2x6
+    for x, y in BOARD_HOLES:
+        b = b.union(cyl(7, BOARD_Z - 3.5, (x, y, 3.5)))
+        tools.append(tap_hole("M2", 7, (x, y, BOARD_Z), (0, 0, -1)))
+        screw("M2", 6, "base", (x, y, BOARD_Z + 1.6), (0, 0, -1), insert=False, note="board")
+    # rails that hold one lever connector on each side (plus and minus), wires up; strain relief for the 12 V cable
+    for s in (-1, 1):
+        for y in (22.4, 32.8):
+            b = b.union(box(-60, -37, *sorted((s * y, s * (y + 1.6))), 3.5, 13))
+    b = b.union(saddle(77 * math.cos(pa), 77 * math.sin(pa), 3.8, POWER_IN))
     b = b.intersect(cyl(2 * R_BASE, 80).union(ears))
-    tools += [box(-70, -66, -30, 30, 4.2, 6.2), box(-56, -52, -30, 30, 4.2, 6.2)]
     return cut(b, *tools)
 
 
+# Waveshare Bus Servo Adapter (A): 42 x 33 mm, holes 37 x 28 mm. USB-C, terminal and DC socket face the rear wall.
+BOARD_X, BOARD_Z = -78.5, 9.0  # rear edge, underside
+USB_Y = -11.3
+POWER_IN = 150.0  # deg around the base
+BOARD_HOLES = [(BOARD_X + 2.5 + dx, dy) for dx in (0, 28) for dy in (-18.5, 18.5)]
+
+
+def make_board():
+    b = box(BOARD_X, BOARD_X + 33, -21, 21, BOARD_Z, BOARD_Z + 1.6)
+    b = b.cut(cyl(2.5, 9, (*BOARD_HOLES[0], 5)))
+    for x, y in BOARD_HOLES[1:]:
+        b = b.cut(cyl(2.5, 9, (x, y, 5)))
+    t = BOARD_Z + 1.5
+    b = b.union(box(BOARD_X - 0.8, BOARD_X + 7, USB_Y - 4.5, USB_Y + 4.5, t, t + 3.3))  # USB-C
+    b = b.union(box(BOARD_X - 0.3, BOARD_X + 14, 6.8, 15.8, t, t + 11))  # DC socket
+    b = b.union(box(BOARD_X - 0.5, BOARD_X + 6.5, -3.7, 3.6, t, t + 8.5))  # screw terminal
+    for y in (10.5, -1.7):  # two servo sockets, open at the top
+        b = b.union(box(BOARD_X + 28, BOARD_X + 33, y - 5.2, y + 5.2, t, t + 8))
+    return b
+
+
 add("base_body", "base", make_base(), CF, GREEN, infill=0.2, note="stands on the table")
+add("adapter_board", "base", make_board(), "bought", "servo", printed=False, mass=0.012)
+add("base_well_plug", "base", cyl(58.3, 2.2).cut(cyl(9, 3, (24, 0, -0.5))), TP, RUBBER, infill=0.3, supports="none",
+    note="closes the hole under the hub, so that no cable gets under the base")
 
 
 def make_base_cover():
@@ -211,10 +243,10 @@ def make_hub():
     h = cut(h, cyl(40, 60, (0, 0, 20.2)), cyl(35, 60, (0, 0, 0)))
     h = h.cut(cq.Workplane(obj=cq.Solid.makeCone(17.5, 20, 2.5, V(0, 0, 18), V(0, 0, 1))))
     for x, y in HUB_SCREWS:
-        h = h.cut(hole(5.6, 9, (x, y, g.HUB_TOP), (0, 0, -1)))
+        h = h.cut(insert_hole("M4", 9, (x, y, g.HUB_TOP), (0, 0, -1)))
         screw("M4", 12, "turret", (x, y, g.HUB_TOP + 3.3), (0, 0, -1), note="turret to hub")
     for x, y in ring(4, 21.3, 45):
-        h = h.cut(hole(4.1, 8, (x, y, 10.2), (0, 0, 1)))
+        h = h.cut(insert_hole("M3", 8, (x, y, 10.2), (0, 0, 1)))
         screw("M3", 10, "turret", (x, y, 7.0), (0, 0, 1), note="J1 retainer")
     return h
 
@@ -248,7 +280,7 @@ def make_turret():
     adds, tools = [], []
     for loc in j2_locs:
         adds.append(put(cradle(CH_L[1] - 0.5 - Y_G0, depth=11.0), loc))
-        cradle_screws(tools, loc, "turret", S_REAR_LID - 3.0)
+        cradle_screws(tools, loc, "turret")
         tools.append(put(box(-20.5, -8, -7, 7, -60, S_REAR_LID - 3.2), loc))  # plug access window
         o = loc.toTuple()[0]
         tools.append(cyl(35, 20, (o[0], CH_R[0] - 1, o[2]), (0, 1, 0)))  # pinion access
@@ -263,10 +295,10 @@ def make_turret():
     # cable exit to the shoulder cap
     tools.append(cyl(13, 20, (0, CH_L[0] - 5, Z2 - 30), (0, 1, 0)))
     for x, z in CAP_L_HOLES_T:
-        tools.append(hole(2.8, 7, (x, CH_L[0], Z2 + z), (0, 1, 0)))
+        tools.append(tap_hole("M3", 7, (x, CH_L[0], Z2 + z), (0, 1, 0)))
         screw("M3", 8, "turret", (x, CH_L[0] - 2.4, Z2 + z), (0, 1, 0), insert=False, note="cap")
     for x, z in COVER_R_HOLES_T:
-        tools.append(hole(2.8, 7, (x, CH_R[1], Z2 + z), (0, -1, 0)))
+        tools.append(tap_hole("M3", 7, (x, CH_R[1], Z2 + z), (0, -1, 0)))
         screw("M3", 8, "turret", (x, CH_R[1] + 2.4, Z2 + z), (0, -1, 0), insert=False, note="cover")
     # lightening / look: chevrons in the front and rear walls
     for sx in (-60, 45):
@@ -412,7 +444,7 @@ def make_upper():
     adds += [cyl(33, 9.5, (0, Y_L, 0), (0, 1, 0)), cyl(47.5, 9.5, (0, Y_R, 0), (0, -1, 0))]
     for loc in j3_locs:
         adds.append(put(cradle(UO[0] + 3.5 - Y_G0), loc))
-        cradle_screws(tools, loc, "upper", S_REAR_LID - 3.0)
+        cradle_screws(tools, loc, "upper")
         tools.append(put(box(-20.5, -8, -7, 7, -60, S_REAR_LID - 3.2), loc))
         o = loc.toTuple()[0]
         tools.append(cyl(35, 20, (o[0], CH_R[0] - 3, o[2]), (0, 1, 0)))
@@ -420,7 +452,7 @@ def make_upper():
         yl, yr = (UO[0] + 1, UO[1] - 1) if z > 90 else (Y_L + 1 if z < 60 else UO[0] + 1, Y_R - 1 if z < 60 else UO[1] - 1)
         adds.append(cyl(9.5, yr - yl, (x, yl, z), (0, 1, 0)))
         tools += [cyl(3.4, 60, (x, 0, z), (0, 1, 0)), cyl(6.2, 60, (x, 4.5, z), (0, 1, 0)),
-                  hole(4.1, 9, (x, 0, z), (0, -1, 0))]
+                  insert_hole("M3", 9, (x, 0, z), (0, -1, 0))]
         screw("M3", 10, "upper", (x, 4.5, z), (0, -1, 0), note="shell")
     envelope = outer
     s = union(s, *[x.intersect(envelope) for x in adds])
@@ -432,16 +464,16 @@ def make_upper():
     # stub axle + bull gear inserts at the root
     tools.append(cyl(15, 100, (0, -50, 0), (0, 1, 0)))
     for x, z in ring(4, STUB_SCREW_R, 45):
-        tools += [hole(4.1, 8.5, (x, Y_L, z), (0, 1, 0)), hole(4.1, 8.5, (x, Y_R, z), (0, -1, 0))]
+        tools += [insert_hole("M3", 8.5, (x, Y_L, z), (0, 1, 0)), insert_hole("M3", 8.5, (x, Y_R, z), (0, -1, 0))]
     for x, y in ring(6, 21.5, 30):
-        tools.append(hole(4.1, 8.5, (x, Y_R, -y), (0, -1, 0)))
+        tools.append(insert_hole("M3", 8.5, (x, Y_R, -y), (0, -1, 0)))
     # cable exit from the housing to the elbow cap
     tools.append(cyl(12, 12, (3, UO[0] - 1, U - 33), (0, 1, 0)))
     for x, z in CAP_L_HOLES_U:
-        tools.append(hole(2.8, 6, (x, UO[0], U + z), (0, 1, 0)))
+        tools.append(tap_hole("M3", 6, (x, UO[0], U + z), (0, 1, 0)))
         screw("M3", 8, "upper", (x, UO[0] - 2.4, U + z), (0, 1, 0), insert=False, note="cap")
     for x, z in COVER_R_HOLES_U:
-        tools.append(hole(2.8, 6, (x, UO[1], U + z), (0, -1, 0)))
+        tools.append(tap_hole("M3", 6, (x, UO[1], U + z), (0, -1, 0)))
         screw("M3", 8, "upper", (x, UO[1] + 2.4, U + z), (0, -1, 0), insert=False, note="cover")
     s = cut(s, *tools)
     L = s.intersect(box(-100, 100, -60, 0, -60, 300))
@@ -458,6 +490,8 @@ def biggest(wp):
     lost = sum(s.Volume() for s in v[1:])
     if lost > 1:
         print(f"   dropped slivers: {lost:.0f} mm3 in {len(v) - 1} pieces")
+    if lost > 0.05 * v[0].Volume():
+        raise ValueError(f"this part falls into {len(v)} pieces, {lost:.0f} mm3 would be lost")
     return cq.Workplane(obj=v[0])
 
 
@@ -505,7 +539,7 @@ def make_fore():
     adds.append(box(4.5, 11.5, -13, 13, S4 + S_REAR_CASE - 4.0, S4 + S_REAR_CASE))
     for x, z in F_BOSS:
         adds.append(cyl(9.5, 60, (x, -30, z), (0, 1, 0)))
-        tools += [cyl(3.4, 60, (x, 0, z), (0, 1, 0)), cyl(6.2, 60, (x, 4.5, z), (0, 1, 0)), hole(4.1, 9, (x, 0, z), (0, -1, 0))]
+        tools += [cyl(3.4, 60, (x, 0, z), (0, 1, 0)), cyl(6.2, 60, (x, 4.5, z), (0, 1, 0)), insert_hole("M3", 9, (x, 0, z), (0, -1, 0))]
         screw("M3", 10, "fore", (x, 4.5, z), (0, -1, 0), note="shell")
     s = union(s, *[a.intersect(env) for a in adds]).union(tube(34, 30.1, 1.3, (0, Y_L + 0.4, 0), (0, -1, 0)))
     tools.append(put(servo_pocket(0.15, S_REAR_CASE, 20), j4_loc))
@@ -513,13 +547,13 @@ def make_fore():
     tools.append(put(box(-S_TAIL - 0.1, 0, -S_HALF - 0.1, S_HALF + 0.1, S_REAR_LID, 0), j4_loc))
     tools.append(cyl(15, 100, (0, -50, 0), (0, 1, 0)))
     for x, z in ring(4, STUB_SCREW_R, 45):
-        tools += [hole(4.1, 8.5, (x, Y_L, z), (0, 1, 0)), hole(4.1, 8.5, (x, Y_R, z), (0, -1, 0))]
+        tools += [insert_hole("M3", 8.5, (x, Y_L, z), (0, 1, 0)), insert_hole("M3", 8.5, (x, Y_R, z), (0, -1, 0))]
     for x, y in ring(6, 18.2, 0):
-        tools.append(hole(4.1, 8.5, (x, Y_R, -y), (0, -1, 0)))
+        tools.append(insert_hole("M3", 8.5, (x, Y_R, -y), (0, -1, 0)))
     for x, z in NOSE_SCREWS:
         for sy in (-1, 1):
-            tools.append(hole(4.1, 6.2, (x, sy * 19.0, z), (0, -sy, 0)))
-            screw("M3", 8, "fore", (x, sy * 20.0, z), (0, -sy, 0), note="nose")
+            tools.append(insert_hole("M3", 5.6, (x, sy * 19.0, z), (0, -sy, 0)))
+            screw("M3", 6, "fore", (x, sy * 20.0, z), (0, -sy, 0), note="nose")  # 8 mm would touch servo 7
     # cable exit next to the nose (service loop to the wrist)
     tools.append(box(-45, -30, -6, 6, 54, 66))
     s = cut(s, *tools)
@@ -541,7 +575,7 @@ def make_nose():
         for sy in (-1, 1):
             tools += [cyl(3.4, 60, (x, 0, z), (0, sy, 0)), cyl(6.2, 60, (x, sy * 20.0, z), (0, sy, 0))]
     for x, y in ring(4, 24.0, 45):
-        tools.append(hole(2.8, 9, (x, y, S4 + 21.5), (0, 0, -1)))
+        tools.append(tap_hole("M3", 9, (x, y, S4 + 21.5), (0, 0, -1)))
         screw("M3", 10, "fore", (x, y, S4 + 24.0), (0, 0, -1), insert=False, note="nose cap")
     return cut(n, *tools)
 
@@ -625,9 +659,9 @@ def make_wrist():
     tools.append(box(-21.5, -8.0, -9.0, 9.0, Z6 - 9.0, Z6 + 0.01))
     tools.append(box(-30, -15.8, -9.0, 9.0, Z6 - 9.0, Z6 - 1.5))
     for x, y in S_REAR_HOLES:
-        z_head = Z6 - 3.0
+        z_head = Z6 - M2_PLATE
         tools += [cyl(2.3, 20, (x, y, Z6 - 12)), cyl(4.4, 90, (x, y, z_head), (0, 0, -1))]
-        screw("M2", 8, "wrist", (x, y, z_head), (0, 0, 1), insert=False, note="servo")
+        screw("M2", 6, "wrist", (x, y, z_head), (0, 0, 1), insert=False, note="servo")
         p = (j5_loc * cq.Location(V(x, y, 0))).toTuple()[0]
         tools += [cyl(2.3, 20, (p[0], -25, p[2]), (0, 1, 0)), cyl(4.4, 5, (p[0], -17.7, p[2]), (0, -1, 0))]
         screw("M2", 6, "wrist", (p[0], -17.7, p[2]), (0, 1, 0), insert=False, note="servo")
@@ -694,15 +728,15 @@ def make_grip_body():
             prism_y([(-10.5, top - 13), (10.5, top - 13), (10.5, top - 24), (-10.5, top - 24)], *sorted((sy * 12.8, sy * 15.8)))))
     b = b.union(box(-S_TAIL - 3.4, S_HEAD + 3.4, -15.8, 15.8, 38, top).cut(box(-S_TAIL - 0.2, S_HEAD + 0.2, -12.6, 12.6, 30, 80)))
     for x, y in BED_SCREWS:
-        tools.append(hole(4.1, 8, (x, y, top), (0, 0, -1)))
+        tools.append(insert_hole("M3", 8, (x, y, top), (0, 0, -1)))
     # camera bracket holes on the back face
     b = b.union(box(-S_TAIL - 7.5, -S_TAIL - 3.0, -13, 13, 26, 42))
     for y in (-9, 9):
-        tools.append(hole(4.1, 6.5, (-S_TAIL - 7.5, y, 34), (1, 0, 0)))
+        tools.append(insert_hole("M3", 6.5, (-S_TAIL - 7.5, y, 34), (1, 0, 0)))
         screw("M3", 8, "tool", (-S_TAIL - 11.0, y, 34), (1, 0, 0), note="camera")
     for x, y in S_REAR_HOLES:
-        tools += [cyl(2.3, 30, (x, y, 5)), cyl(4.4, 30, (x, y, ZG_LID - 3), (0, 0, -1))]
-        screw("M2", 8, "tool", (x, y, ZG_LID - 3), (0, 0, 1), insert=False, note="servo")
+        tools += [cyl(2.3, 30, (x, y, 5)), cyl(4.4, 30, (x, y, ZG_LID - M2_PLATE), (0, 0, -1))]
+        screw("M2", 6, "tool", (x, y, ZG_LID - M2_PLATE), (0, 0, 1), insert=False, note="servo")
     return cut(b, *tools)
 
 
@@ -720,7 +754,7 @@ def make_bed():
         tools += [cyl(3.4, 40, (x, y, BED0 - 1)), cyl(6.0, 40, (x, y, BED0 + 3.2))]
         screw("M3", 8, "tool", (x, y, BED0 + 3.2), (0, 0, -1), note="gripper bed")
     for x, y in COVER_SCREWS:
-        tools.append(hole(4.1, 8, (x, y, BED1), (0, 0, -1)))
+        tools.append(insert_hole("M3", 8, (x, y, BED1), (0, 0, -1)))
         screw("M3", 8, "tool", (x, y, COV0 + 1.2), (0, 0, -1), note="gripper cover")
     # let the cradle front ring pass
     tools.append(box(-26, 26, -12.9, 12.9, BED0 - 0.1, BED0 + 0.1))
@@ -764,7 +798,7 @@ def make_rack():
     neck = box(13.3, 18.9, 5.0, 27.0, ZG + 10.0, Z_FING)
     r = r.union(neck)
     for y in (10.0, 22.0):
-        r = r.cut(hole(2.8, 13, (16.1, y, Z_FING), (0, 0, -1)))
+        r = r.cut(tap_hole("M3", 13, (16.1, y, Z_FING), (0, 0, -1)))
     return r
 
 
@@ -819,17 +853,29 @@ CAM_POS = (-58.0, 0.0, 50.0)
 cam_loc = cq.Location(V(*CAM_POS), V(0, 1, 0), CAM_TILT)
 
 
+CAM_HOLES = [(x, y) for x in (-7.2, 7.2) for y in (-18.1, 18.1)]
+
+
 def make_cam():
     c = union(box(-9, 9, -20, 20, -1.6, 0), box(-9, 9, -9, 9, 0, 13).edges("|Z").fillet(1.0), cyl(14, 6, (0, 0, 13)))
-    return c.cut(cyl(9, 1.5, (0, 0, 17.8)))
+    c = c.union(box(-4.5, 4.5, 13.5, 21.5, -5.8, -1.5))  # cable plug, on the back at one end
+    return cut(c, cyl(9, 1.5, (0, 0, 17.8)), *[cyl(2.3, 5, (x, y, -3)) for x, y in CAM_HOLES])
 
 
 def make_cam_mount():
-    shell = box(-11.6, 11.6, -22.6, 22.6, -4.4, 7).cut(box(-9.4, 9.4, -20.4, 20.4, -1.8, 20)).cut(box(-9.4, 9.4, -12, 12, -10, 20).intersect(box(-6, 6, -8, 8, -10, 20)))
+    shell = box(-11.6, 11.6, -22.6, 22.6, -7.0, 7).cut(box(-9.4, 9.4, -20.4, 20.4, -4.4, 20))  # 2.6 mm of air behind the board
+    for x, y in CAM_HOLES:  # the board is screwed down at its corners
+        shell = shell.union(box(*sorted((math.copysign(5.4, x), math.copysign(11.6, x))), *sorted((math.copysign(14.5, y), math.copysign(22.6, y))), -7.0, -1.8))
+    ends = union(box(-5.4, 5.4, 11, 30, -10, 20), box(-5.4, 5.4, -30, -11, -10, 20))  # the plug drops in and its cable leaves at either end
+    shell = shell.cut(ends)
     m = put(biggest(shell), cam_loc)
     foot = box(-S_TAIL - 11.0, -S_TAIL - 7.7, -13, 13, 27, 45)
     m = m.union(foot).union(box(-S_TAIL - 16.0, -S_TAIL - 7.7, -13, -10.5, 38, 45)).union(box(-S_TAIL - 16.0, -S_TAIL - 7.7, 10.5, 13, 38, 45))
-    m = m.cut(put(box(-9.4, 9.4, -20.4, 20.4, -1.8, 30), cam_loc))
+    m = m.cut(put(box(-9.4, 9.4, -20.4, 20.4, -1.8, 30), cam_loc)).cut(put(ends, cam_loc))
+    for x, y in CAM_HOLES:
+        m = m.cut(put(tap_hole("M2", 7, (x, y, -1.8), (0, 0, -1)), cam_loc))
+        o, t = (cam_loc * cq.Location(V(x, y, 0))).toTuple()[0], (cam_loc * cq.Location(V(x, y, -1))).toTuple()[0]
+        screw("M2", 6, "tool", o, tuple(t[i] - o[i] for i in range(3)), insert=False, note="camera board")
     for y in (-9, 9):
         m = m.cut(cyl(3.4, 60, (-80, y, 34), (1, 0, 0))).cut(cyl(6.4, 60, (-S_TAIL - 11.0, y, 34), (-1, 0, 0)))
     return m

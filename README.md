@@ -14,7 +14,7 @@ You type "put the tomato in the tray, gently" or "podlej bazylię". A local mode
 | Feels contact | stops when it touches something unexpected |
 | Useful skills | fetch, hand over, pour to the gram, stir, wipe, press buttons, weigh, water plants, make bread |
 | Ready for two | arms avoid each other, pass things on, carry together |
-| Cost | about **2490 PLN** for one arm, mostly from Botland |
+| Cost | about **2600 PLN** for one arm, mostly from Botland |
 
 > **Where this stands.** Design, software and simulation are finished and tested. **No arm has been built yet.** Every performance number here is calculated or simulated, and is labelled that way. The two firmware sketches compile but have not run on a board. Print the test plates, follow the calibration guide, and let `qarm accept` measure your finished arm: it says pass or fail before you trust it.
 
@@ -34,7 +34,7 @@ You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with 
 
 | Film | |
 |---|---|
-| [Assembly](media/assembly.mp4) | all 31 steps |
+| [Assembly](media/assembly.mp4) | all 32 steps |
 | [Bread](media/film_bread.mp4) | weighing, pouring, stirring |
 | [Coffee and crumbs](media/film_home.mp4) | presses a button, clears the table, wipes it |
 | [Tidying up](media/film_tidy.mp4), [electronics](media/film_board.mp4), [plants](media/film_plants.mp4) | everyday jobs |
@@ -46,7 +46,8 @@ You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with 
 2. [Specification](docs/02-specification.md)
 3. [What to buy](docs/03-shopping-list.md), with links, prices and stock
 4. [Printing](docs/04-printing.md) on the Bambu Lab H3C, plates included
-5. [Assembly](docs/05-assembly.md), 31 steps with pictures and wiring
+5. [Assembly](docs/05-assembly.md), 32 steps with pictures, for people who have never built a robot
+   and [Power box and wiring](docs/12-wiring.md), with or without soldering
 6. [First start and calibration](docs/06-calibration.md)
 7. **[Safety](docs/07-safety.md)**, before you switch it on
 8. [Living with the arm](docs/08-using-it.md)

@@ -1,11 +1,13 @@
 """Interference check: exact mesh booleans between links over the whole range.
 
-    uv run --group cad python hardware/cad/check.py
-Exit code 1 when any pair of moving links overlaps by more than TOL mm3.
+    uv run --group cad python hardware/cad/check.py                       everything
+    uv run --group cad python hardware/cad/check.py static|motion|screws  only one part
+Exit code 1 when any pair of moving links overlaps by more than TOL mm3, or a screw is too long or too short.
 """
 
 from __future__ import annotations
 
+import functools
 import itertools
 import sys
 from pathlib import Path
@@ -18,7 +20,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent.parent)]
 
 import build as B  # noqa: E402
 import parts as P  # noqa: E402
-from lib import SCREWS, put, screw_solid, servo, servo_horns  # noqa: E402
+from lib import SCREWS, cyl, put, screw_solid, servo, servo_horns  # noqa: E402
 
 from qarm import geometry as g  # noqa: E402
 
@@ -66,6 +68,7 @@ def poses(q, grip=0.0):
     return out
 
 
+@functools.cache
 def items():
     out = []
     for p in P.PARTS:
@@ -94,7 +97,7 @@ def tr(m, t):
     return m.transform(t[:3, :4])
 
 
-def main():
+def static():
     it = items()
     bad = 0
     print("== static: parts inside each link ==")
@@ -121,11 +124,20 @@ def main():
                 continue
         if a[0][:5] in ("servo", "horns") and b[0][:5] in ("servo", "horns") and a[0].split("_")[1] == b[0].split("_")[1]:
             continue
+        if "base_well_plug" in (a[0], b[0]):  # soft, pressed in
+            continue
         v = overlap(a[2], b[2])
         if v > TOL:
             bad += 1
             print(f"   {a[0]}({a[1]})  x  {b[0]}({b[1]})   {v:.1f} mm3")
 
+    print("static problems:", bad)
+    return bad
+
+
+def motion():
+    it = items()
+    bad = 0
     print("== motion: links against links ==")
     links: dict[str, m3.Manifold] = {}
     for n, l, m in it:
@@ -157,7 +169,42 @@ def main():
         if v > 2.0:
             bad += 1
             print(f"   grip={grip:.0f}  jaw x tool  {v:.1f} mm3  " + "; ".join(blame(it, "jaw_a", "tool", ps)))
-    print("interferences:", bad)
+    print("motion problems:", bad)
+    return bad
+
+
+def screws():
+    """Does every screw end in its hole? A tip that meets plastic or a servo never clamps, or breaks something."""
+    print("== screws: tips and grip ==")
+    bad = 0
+    parts = [(p.name, p.link, man(B.mesh(p.shape, 0.05, 0.2))) for p in P.PARTS if p.printed]
+    cases = [(f"servo_{sid}", man(B.mesh(put(servo(), loc))).translate(B.LINK_ORIGIN[link])) for sid, link, loc in P.SERVO_LOCS]
+    for i, s in enumerate(SCREWS):
+        d = float(s.kind[1:])
+        core = {"insert": d - 0.1, "horn": 2.4, "tap": d * 0.72}["insert" if s.insert else "horn" if s.note == "horn" else "tap"]
+        u, pos = np.array(s.dir, float), np.array(s.pos, float)
+        u /= np.linalg.norm(u)
+        shank = man(B.mesh(cyl(core, s.length - 0.05, tuple(pos + u * 0.02), tuple(u)), 0.02, 0.2))
+        why = []
+        for n, link, m in parts:
+            if link == s.link or s.note == "horn":
+                v = overlap(shank, m) if link == s.link else 0
+                if v > 0.4:
+                    why.append(f"runs into {n} ({v:.1f} mm3)")
+        if s.kind != "M2":
+            w = shank.translate(B.LINK_ORIGIN[s.link])
+            why += [f"hits {n} ({overlap(w, m):.1f} mm3)" for n, m in cases if overlap(w, m) > 0.2]
+        if why:
+            bad += 1
+            print(f"   {s.kind}x{s.length:.0f} {s.link}:{s.note}_{i}  " + ", ".join(why))
+    print("screw problems:", bad)
+    return bad
+
+
+def main():
+    todo = {"static": static, "motion": motion, "screws": screws}
+    bad = sum(todo[k]() for k in sys.argv[1:] or todo)
+    print("all clear" if not bad else f"{bad} problems")
     return 1 if bad else 0
 
 

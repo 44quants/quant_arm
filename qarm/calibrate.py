@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from . import kin
-from .vision import BOARD, CamModel, board_image, calib_poses, calibrate, find_board
+from .vision import BOARD, CamModel, board_image, calib_poses, calibrate_any_way_up, find_board
 
 
 def collect(robot, arm: str, camera, n=24, log=print):
@@ -113,10 +113,12 @@ def run(arm: str, emulate: bool, con):
         base = CamModel.load(cfg.camera)
     con.print("Lay the printed board flat, its centre about 27 cm in front of the arm. Keep hands away, the arm moves by itself.")
     frames = collect(robot, arm, cam, log=con.print)
-    dq, model, rms = calibrate(frames, base)
+    dq, model, rms, turned = calibrate_any_way_up(frames, base)
     con.print(f"{len(frames)} views, fit {rms:.2f} px, joint corrections in degrees {np.degrees(dq).round(2).tolist()}")
     if rms > 3.0:
         raise RuntimeError("the fit is poor; nothing was saved. Is the board printed at 100 % and flat? Is the camera screwed tight?")
+    if turned:
+        con.print("The camera board sits the other way round in its holder. That is fine: from now on its pictures are turned by 180 degrees.")
     if emulate:
         con.print(f"rehearsal: mean tip error {tip_error(e, 0 * dq):.2f} mm before, {tip_error(e, dq):.2f} mm after")
         return tip_error(e, 0 * dq), tip_error(e, dq), rms
@@ -124,8 +126,8 @@ def run(arm: str, emulate: bool, con):
     robot.arms[arm].b.cfg.load_gain = [1.0] * 6
     cfg.load_gain = tare(robot, arm)
     apply_offset(cfg, np.degrees(dq))
-    focus = cfg.camera.get("focus")
-    cfg.camera = model.dump()
+    focus, flip = cfg.camera.get("focus"), cfg.camera.get("flip", False) != turned
+    cfg.camera = model.dump() | {"flip": flip}
     if focus is not None:
         cfg.camera["focus"] = focus
     robot.runner.close()

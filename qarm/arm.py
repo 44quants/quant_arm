@@ -56,6 +56,7 @@ class Arm:
         self.time = 0.0
         self.follow: Follower | None = None
         self.scale = 1.0  # live speed override, 0..1
+        self.top_speed = 1.0  # upper limit for it: a small power supply cannot feed full speed
         self._late = 0.0
         self.payload_at = np.zeros(3)
         self.ext = np.zeros(6)  # estimated external torque
@@ -175,9 +176,10 @@ class Arm:
                     self.mode, self.fault, self.traj = "fault", str(e), None
                 return
             if self.mode == "traj" and self.traj:
-                self._prog += dt * self.scale
+                scale = min(self.scale, self.top_speed)
+                self._prog += dt * scale
                 self.q_ref, v = self.traj.sample(self._prog)
-                self.dq_ref = v * self.scale
+                self.dq_ref = v * scale
                 if self._prog >= self.traj.T:
                     self.mode, self.traj, self.dq_ref = "hold", None, np.zeros(6)
             elif self.mode == "stream" and self.follow:

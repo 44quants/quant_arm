@@ -8,7 +8,7 @@ All performance numbers come from calculation and physics simulation. **No arm h
 |---|---|
 | Joints | 6, plus a parallel gripper |
 | Reach | 514 mm from the shoulder axis to the fingertips, about 420 mm useful on the table |
-| Weight of the arm | 2.5 kg, of which 1.3 kg stands still in base and turret |
+| Weight of the arm | 2.6 kg, of which 1.3 kg stands still in base and turret |
 | Payload, all day | 870 g at 30 cm, 490 g at 40 cm, 220 g at 50 cm |
 | Payload, briefly | 1500 g at 30 cm, 1040 g at 40 cm, 680 g at 50 cm |
 | Position error after self-calibration | 1.9 mm typical, 2.7 mm worst of 95 % (error budget) |
@@ -16,10 +16,10 @@ All performance numbers come from calculation and physics simulation. **No arm h
 | Speed | 0.7 s for a quarter turn, 8.7 s for a full pick and place |
 | Gripper | 0 to 70 mm, up to 40 N, grasps down to a 1 mm board |
 | Control loop | 100 Hz |
-| Supply | 12 V, 2.5 A mean, 6 A peak |
+| Supply | 12 V, 2.5 A mean, 6 A peak. At 60 % speed 3.5 A peak, so a 5 A laboratory supply is enough |
 | Noise, heat | servo cases warm by about 6 °C in continuous pick and place |
 | Printed plastic | 1.29 kg PETG-CF, 0.20 kg PAHT-CF, 4 g TPU for the arm |
-| Bought parts | 10 identical servos, 8 bearings, 168 screws, 1 camera, 1 USB board |
+| Bought parts | 10 identical servos, 8 bearings, 176 screws, 1 camera, 1 USB board |
 
 ![Payload](img/payload.png)
 

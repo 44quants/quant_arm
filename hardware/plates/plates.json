@@ -15,7 +15,7 @@
    "fit_journal": 1,
    "gear_test_plate": 1
   },
-  "grams": 56
+  "grams": 64
  },
  {
   "name": "1-arm_paht-cf",
@@ -40,7 +40,7 @@
    "elbow_cover": 1,
    "j1_retainer": 1
   },
-  "grams": 471
+  "grams": 476
  },
  {
   "name": "1-arm_petg-cf_2",
@@ -90,9 +90,10 @@
   "name": "1-arm_tpu",
   "material": "TPU 95A",
   "parts": {
+   "base_well_plug": 1,
    "finger_pad": 2
   },
-  "grams": 3
+  "grams": 10
  },
  {
   "name": "2-extras_petg",
@@ -105,7 +106,7 @@
    "pcb_rest": 1,
    "cable_clip": 6
   },
-  "grams": 350
+  "grams": 429
  },
  {
   "name": "2-extras_petg-cf",
@@ -123,7 +124,15 @@
   "parts": {
    "clamp_foot": 2
   },
-  "grams": 6
+  "grams": 8
+ },
+ {
+  "name": "2-lid-without-solder_petg",
+  "material": "PETG",
+  "parts": {
+   "power_lid_22": 1
+  },
+  "grams": 67
  },
  {
   "name": "3-bread_petg_1",
