@@ -187,3 +187,14 @@ def test_guide_checks_bought_leads_before_the_first_servo_goes_in():
     assert short == max(math.ceil(c["need"] / 10) for c in cables if c["cable"] == 300)
     assert long == max(math.ceil(c["need"] / 10) for c in cables if c["cable"] == 900)
     assert sum(c["cable"] == 300 for c in cables) == 3 and sum(c["cable"] == 900 for c in cables) == 2
+
+
+def test_guide_warns_about_the_gears_before_they_go_in():
+    from pathlib import Path
+
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    text = (docs / "05-assembly.md").read_text()
+    warning = text[text.index("### F. Look after the gears"):text.index("## Step 1.")]
+    for word in ("Hard knocks", "silicone or PTFE grease", "Dirt", "spare `pinion_20`"):
+        assert word in warning
+    assert "After the first week" in text and "After the first week" in (docs / "11-maintenance.md").read_text()

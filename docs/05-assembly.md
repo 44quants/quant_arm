@@ -8,7 +8,7 @@ You need no experience. Every step ends with a check. **Do the check before you 
 
 ## Preparation
 
-Order of work: test plates ([printing](04-printing.md)) → print → **A** sort → **B** inserts → **C** number the servos → **D** horns → [power box](12-wiring.md) → the steps below.
+Order of work: test plates ([printing](04-printing.md)) → print → **A** sort → **B** inserts → **C** number the servos → **D** horns → **E** check the servo leads → **F** check the gears → [power box](12-wiring.md) → the steps below.
 
 ### Tools
 
@@ -115,6 +115,21 @@ If one lead fails, do not use it, and check the others from the same bag twice.
 - In the ready-made leads all three wires may be black. **The wire in the middle is always plus.** Mark it with red tape at both ends of lead B.
 
 **Power off whenever you plug or unplug something.**
+
+### F. Look after the gears
+
+The black gears are nylon with carbon fibre. By calculation their teeth are strong enough even when a motor is blocked at full power. How fast they wear has not been tested yet.
+
+> **Warning: this is what ruins them**
+>
+> - **Hard knocks.** Never force the arm by hand while the power is on, and do not let it drop when you switch it off: hold it.
+> - **Wrong grease or none.** Carbon fibre is abrasive. Use only **silicone or PTFE grease**. Oil and petroleum grease (Vaseline, car grease) can attack plastic.
+> - **Dirt.** Brush off print crumbs and dust before you grease the teeth.
+> - **A bad print.** Do not build in a gear with gaps between the layers, blobs or a damaged tooth. Print it again.
+
+1. Turn the two test gears from the test plate against each other. They must run freely, without grinding.
+2. Look at every tooth of the real gears and cut off strings and blobs.
+3. Print four spare `pinion_20` now (16 g). They are the most heavily loaded gears, and the 500 g spool has enough left for a complete second set.
 
 ## How to read the pictures
 
@@ -412,7 +427,8 @@ Push the gripper onto the QuickLock plate, twist it 60 degrees until it stops an
 ## After the last step
 
 1. **Fix the base to the table.** Four M6 bolts, or both desk clamps. Free-standing, the arm tips over when it reaches out. For a clamp, push an M6×60 screw up from below through the arm of the clamp with its nut in the pocket, put a second nut on the tip and the rubber foot over it. Tighten with a 5 mm hex key.
-2. Move every joint by hand from stop to stop, with the power off. Listen for scratching and watch the cables.
+2. Move every joint **slowly** by hand from stop to stop, with the power off. Listen for scratching and watch the cables.
 3. Let the threadlocker set for a day.
+4. **After the first week of use, look at the gears** under the shoulder and elbow covers. Black dust, shiny or thin teeth, or new play in a joint mean wear: clean, grease, and replace the small gear if it does not get better. Then look again every 3 months ([care](11-maintenance.md)).
 
 Next: [first start and calibration](06-calibration.md).

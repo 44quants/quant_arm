@@ -103,7 +103,7 @@ Leave the orientation alone. It was chosen so that the load runs along the layer
 ## Order
 
 1. Test plates.
-2. `1-arm_paht-cf`: the gears take longest to get right.
+2. `1-arm_paht-cf`: the gears take longest to get right. Print four more `pinion_20` as spares (16 g), they carry the highest load.
 3. `1-arm_petg-cf_1` to `_4`, `1-arm_tpu`.
 4. `2-extras_*`: power box, desk clamps, tools, trays.
 5. Later, if you want them: `3-bread_*` and `4-two-arms_*`.
