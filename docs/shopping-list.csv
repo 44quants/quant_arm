@@ -1,6 +1,7 @@
 shop,part,quantity,price each PLN,sum PLN,stock 2026-12-26,link or note
 Botland,"Servo Waveshare ST3215, 12 V, 30 kg·cm",10,115.00,1150.00,to order,https://botland.com.pl/serwa-praca-ciagla-360/21963-30kg-serial-bus-servo-serwomechanizm-z-enkoderem-magnetycznym-360-stopni-waveshare-22414.html
 Botland,"Bus Servo Adapter (A), USB to servo bus",1,19.90,19.90,to order,https://botland.com.pl/sterowniki-serw/24907-bus-servo-adapter-a-sterownik-do-serwomechanizmow-magistrali-szeregowej-serii-stsc-uart-waveshare-25514-5904422385736.html
+other (estimate),"Servo leads 5264-3PIN, pack with 3 × 30 cm and 3 × 90 cm (Waveshare 34322). ORDER TOGETHER WITH THE SERVOS",1,,27,,https://kamami.pl/przewody-do-serw/1205088-5264-3pin-servo-cable-6pcs-options-for-300mm-900mm-lengths-compatible-with-st-sc-cf-series-5902186343504.html
 Botland,"USB camera OV5693, autofocus",1,159.00,159.00,in stock,https://botland.com.pl/kamery-do-raspberry-pi/23401-kamera-usb-ov5693-5mpx-auto-focus-kompatybilna-z-raspberry-pi-i-jetson-nano-waveshare-24710.html
 Botland,"Bambu PETG-CF Malachite Green, 1 kg",2,165.90,331.80,in stock,https://botland.com.pl/filamenty-petg/24326-filament-bambu-lab-petg-cf-175mm-1kg-w-zestawie-z-wielorazowa-szpula-malachite-green-6975337032519.html
 Botland,"Bambu PAHT-CF black, 0.5 kg (gears)",1,249.00,249.00,in stock,https://botland.com.pl/filamenty-nylon/25564-filament-bambu-lab-paht-cf-175mm-05kg-w-zestawie-z-wielorazowa-szpula-black-6975337031833.html
@@ -21,7 +22,6 @@ other (estimate),"Hex socket screws, see the table below",,,45,,
 other (estimate),"M4 inserts, 8 mm long, 5.5 mm outside",6 (+4 for the scale),,5,,
 other (estimate),"M6×60 screw, threaded to the head, for the desk clamps",2,,3,,and 4 nuts M6
 other (estimate),Wire 1.5 mm² (3 m) and 0.5 mm² (2 m),,,12,,
-other (estimate),"Servo leads 5264-3PIN, pack with 3 × 30 cm and 3 × 90 cm",1,,25,,https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322
 other (estimate),"Push button 22 mm, NO contact, screw terminals (START without soldering)",1,,15,,instead of PBW-12B
 other (estimate),"Fast fuses 10 A, 5×20",5,,3,,
 other (estimate),"Lever connectors, 5 wires (WAGO 221-415 or similar)",8,,24,,"six in the power box, two in the base"

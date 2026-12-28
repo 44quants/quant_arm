@@ -44,7 +44,7 @@ You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with 
 
 1. [Research](docs/01-research.md): how such arms are built, and why this one is as it is
 2. [Specification](docs/02-specification.md)
-3. [What to buy](docs/03-shopping-list.md), with links, prices and stock
+3. [What to buy](docs/03-shopping-list.md), with links, prices and stock. **Order the servo cables together with the servos**, delivery costs more than they do
 4. [Printing](docs/04-printing.md) on the Bambu Lab H3C, plates included
 5. [Assembly](docs/05-assembly.md), 32 steps with pictures, for people who have never built a robot
    and [Power box and wiring](docs/12-wiring.md), with or without soldering

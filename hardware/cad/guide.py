@@ -94,7 +94,7 @@ All servos hang on two leads: **A** runs through servos 1 to 4, **B** through 5 
 {leads}
 
 - **15 cm** leads come with the servos. Measure one: if yours is shorter than 14.5 cm, take the spare 90 cm lead for servo 1 to 2 and fold it up in the base.
-- **30 cm and 90 cm** leads are one [ready-made pack](https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322) with three of each. With it you neither solder nor crimp anything.
+- **30 cm and 90 cm** leads are one ready-made pack (Waveshare 34322, see the [shopping list](03-shopping-list.md)) with three of each. With it you neither solder nor crimp anything.
 - In the ready-made leads all three wires may be black. **The wire in the middle is always plus.** Mark it with red tape at both ends of lead B.
 
 **Power off whenever you plug or unplug something.**

@@ -148,3 +148,24 @@ def test_doctor_checks_an_arm_that_is_half_built(monkeypatch):
     code, text = doctor("--servos", "1-4")
     assert code == 1 and "from servo 2 to servo 3" in text
     assert doctor("--servos", "one")[0] == 2
+
+
+def test_shopping_list_has_the_long_leads_beside_the_servos():
+    """The first list forgot them. Ordered alone, 3 USD of cables cost 40 USD of delivery."""
+    import csv
+    import json
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    rows = list(csv.DictReader((root / "docs/shopping-list.csv").open()))
+    parts = [r["part"] for r in rows]
+    servos = next(i for i, p in enumerate(parts) if "ST3215" in p)
+    leads = next(i for i, p in enumerate(parts) if "5264" in p)
+    assert leads - servos <= 2
+    have = {int(cm) * 10: int(n) for n, cm in re.findall(r"(\d+) × (\d+) cm", parts[leads])}
+    cables = [c["cable"] for c in json.loads((root / "qarm/assets/cables.json").read_text())]
+    for mm in {c for c in cables if c > 150}:
+        assert have.get(mm, 0) >= cables.count(mm), f"{mm} mm"
+    text = (root / "docs/03-shopping-list.md").read_text()
+    assert text.index("## Before you order") < text.index("## Botland, one arm")

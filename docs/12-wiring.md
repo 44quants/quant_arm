@@ -14,7 +14,7 @@ The box does three things. The fuse protects the wires. START switches the arm o
 |---|---|---|
 | Joining wires | lever connectors | the same, they are better here |
 | STOP, relays, fuse, adapter board | screw terminals and ready-made wires | not needed |
-| Longer servo leads | ready-made pack, 3 × 30 cm and 3 × 90 cm ([Waveshare 34322](https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322), about 3 USD) | cut a servo lead and add wire. 24 joints, and each one can break in a moving arm. **Not recommended** |
+| Longer servo leads | ready-made pack, 3 × 30 cm and 3 × 90 cm (Waveshare 34322, see the [shopping list](03-shopping-list.md)) | cut a servo lead and add wire. 24 joints, and each one can break in a moving arm. **Not recommended** |
 | START | a **22 mm push button, NO contact, screw terminals** (about 15 PLN) and the printed lid `power_lid_22` | the small button PBW-12B: two joints |
 
 ## What you need

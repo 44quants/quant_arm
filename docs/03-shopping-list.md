@@ -5,15 +5,35 @@ The table is also there [as CSV](shopping-list.csv).
 Prices were read from botland.com.pl on **26 December 2026**, in PLN with VAT. Stock changes, so check it before you order.
 Everything marked *elsewhere* is something Botland does not sell or had out of stock. Those prices are estimates.
 
-**One complete arm: about 2600 PLN.** Botland 2176 PLN, other shops about 426 PLN. The limit was 3000 PLN.
+**One complete arm: about 2600 PLN.** Botland 2176 PLN, other shops about 428 PLN. The limit was 3000 PLN.
 
 **You do not need to solder anything**, if you take the ready-made servo leads and the START button with screw terminals. More about that in [power box and wiring](12-wiring.md).
+
+## Before you order: servos and cables together
+
+**The servos come with 15 cm cables only. The arm also needs three of about 30 cm and two of 90 cm**, and the first assembly step already uses one. The right pack costs 3 USD, but ordered alone from Waveshare its delivery costs about 40 USD. So put these into **one order**, wherever you buy the servos:
+
+- [ ] 10 × servo ST3215, 12 V
+- [ ] 1 × Bus Servo Adapter (A)
+- [ ] 1 × servo cable pack **Waveshare 34322** (5264-3PIN, MIX: 3 × 30 cm and 3 × 90 cm)
+
+Botland sells the servos and the adapter, but not the cables. If you buy there, or forgot the cables, get them here (seen on 28 December 2026):
+
+| Shop | With delivery to Poland | Waiting time |
+|---|---:|---|
+| [Waveshare store on AliExpress](https://pl.aliexpress.com/item/1005012341152910.html), option **MIX-6PCS** | about 65 PLN, check import duty at the checkout | 2 to 3 weeks |
+| [Kamami](https://kamami.pl/przewody-do-serw/1205088-5264-3pin-servo-cable-6pcs-options-for-300mm-900mm-lengths-compatible-with-st-sc-cf-series-5902186343504.html) | about 27 PLN | about 6 weeks, not in stock |
+| [waveshare.com](https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322) | 3 USD **plus about 40 USD** | only together with the servos |
+
+**These look right and do not fit:** extension cables for RC servos (JR, Futaba, Dupont), JST-XH cables, Grove cables. The plug has to be called **5264, 3 pins**, with the same plug on both ends. Allegro and Botland had none.
+
+**Look at the delivery price before you pay.** One AliExpress seller asked 36 PLN for ten cables and 516 PLN for delivery.
 
 ## Botland, one arm
 
 | Part | Qty | Each | Sum | Stock on 26 Dec | Link |
 |---|---:|---:|---:|---|---|
-| Servo Waveshare ST3215, 12 V, 30 kg·cm | 10 | 115.00 | 1150.00 | **to order** | [21963](https://botland.com.pl/serwa-praca-ciagla-360/21963-30kg-serial-bus-servo-serwomechanizm-z-enkoderem-magnetycznym-360-stopni-waveshare-22414.html) |
+| Servo Waveshare ST3215, 12 V, 30 kg·cm. **Do not forget the [cable pack](#before-you-order-servos-and-cables-together)** | 10 | 115.00 | 1150.00 | **to order** | [21963](https://botland.com.pl/serwa-praca-ciagla-360/21963-30kg-serial-bus-servo-serwomechanizm-z-enkoderem-magnetycznym-360-stopni-waveshare-22414.html) |
 | Bus Servo Adapter (A), USB to servo bus | 1 | 19.90 | 19.90 | **to order** | [24907](https://botland.com.pl/sterowniki-serw/24907-bus-servo-adapter-a-sterownik-do-serwomechanizmow-magistrali-szeregowej-serii-stsc-uart-waveshare-25514-5904422385736.html) |
 | USB camera OV5693, autofocus | 1 | 159.00 | 159.00 | in stock | [23401](https://botland.com.pl/kamery-do-raspberry-pi/23401-kamera-usb-ov5693-5mpx-auto-focus-kompatybilna-z-raspberry-pi-i-jetson-nano-waveshare-24710.html) |
 | Bambu PETG-CF Malachite Green, 1 kg | 2 | 165.90 | 331.80 | in stock | [24326](https://botland.com.pl/filamenty-petg/24326-filament-bambu-lab-petg-cf-175mm-1kg-w-zestawie-z-wielorazowa-szpula-malachite-green-6975337032519.html) |
@@ -43,7 +63,7 @@ If you already own flexible filament, plain PETG or hex keys, the sum drops by u
 | M4 inserts, 8 mm long, 5.5 mm outside | 6 (+4 for the scale) | 5 | |
 | M6×60 screw, threaded to the head, for the desk clamps | 2 | 3 | and 4 nuts M6 |
 | Wire 1.5 mm² (3 m) and 0.5 mm² (2 m) | | 12 | |
-| Servo leads 5264-3PIN, pack with 3 × 30 cm and 3 × 90 cm | 1 | 25 | [Waveshare 34322](https://www.waveshare.com/sr-cable-5264-3pin.htm?sku=34322), 3 USD plus shipping. The servos come with 15 cm only. Kamami lists packs of six: 34171 (30 cm) and 34172 (90 cm); then take one of each |
+| **Servo leads** 5264-3PIN, pack with 3 × 30 cm and 3 × 90 cm (Waveshare 34322) | 1 | 27 | **needed, order them with the servos**: see [the box above](#before-you-order-servos-and-cables-together) |
 | Push button 22 mm, **NO** contact, screw terminals (START without soldering) | 1 | 15 | instead of PBW-12B |
 | Fast fuses 10 A, 5×20 | 5 | 3 | |
 | Lever connectors, 5 wires (WAGO 221-415 or similar) | 8 | 24 | six in the power box, two in the base |
@@ -52,7 +72,7 @@ If you already own flexible filament, plain PETG or hex keys, the sum drops by u
 | Multimeter, the simplest one | 1 | 30 | not strictly needed, but it finds a swapped wire before a servo does |
 | CA glue (superglue), flexible if you can get it | 1 | 5 | soft pads into the fingers |
 | Zip ties 2.5 × 100 mm | 10 | 4 | sold in hundreds; adapter board, cable strain relief |
-| | | **≈ 426** | |
+| | | **≈ 428** | |
 
 ### Screws
 
