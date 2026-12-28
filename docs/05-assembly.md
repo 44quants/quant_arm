@@ -85,6 +85,16 @@ A horn is the metal disc with four threaded holes that turns with the servo. Eac
 
 All servos hang on two leads: **A** runs through servos 1 to 4, **B** through 5 to 10. Each servo has two equal sockets, and it does not matter which one you use.
 
+**Check every bought lead before it touches a servo.** A lead with swapped wires can destroy a servo at once. It takes a minute each:
+
+1. Fold the lead so that both plugs lie side by side, point the same way and show the same face up.
+2. Follow the three wires. **The left wire of one plug must be the left wire of the other, the middle one the middle, the right one the right.** The middle one is plus.
+3. Lay a lead that came with a servo beside it. The plugs must have the same shape and the same order.
+4. With a multimeter, use the setting that beeps: left to left, middle to middle and right to right beep, every other pair stays silent.
+5. Measure the length: three leads of at least 22 cm and two of at least 52 cm.
+
+If one lead fails, do not use it, and check the others from the same bag twice.
+
 **Plug first, then lower the servo.** Most sockets face a wall and cannot be reached later. Push each plug in until it clicks and pull on the wires once.
 
 | From | To | Lead | Really needed | Where it runs |

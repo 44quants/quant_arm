@@ -27,6 +27,8 @@ Botland sells the servos and the adapter, but not the cables. If you buy there, 
 
 **These look right and do not fit:** extension cables for RC servos (JR, Futaba, Dupont), JST-XH cables, Grove cables. The plug has to be called **5264, 3 pins**, with the same plug on both ends. Allegro and Botland had none.
 
+**When they arrive, check the wire order before you plug one in.** A lead with swapped wires can destroy a servo. How to do it: [assembly, part E](05-assembly.md#e-lay-out-the-servo-leads).
+
 **Look at the delivery price before you pay.** One AliExpress seller asked 36 PLN for ten cables and 516 PLN for delivery.
 
 ## Botland, one arm

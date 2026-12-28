@@ -169,3 +169,21 @@ def test_shopping_list_has_the_long_leads_beside_the_servos():
         assert have.get(mm, 0) >= cables.count(mm), f"{mm} mm"
     text = (root / "docs/03-shopping-list.md").read_text()
     assert text.index("## Before you order") < text.index("## Botland, one arm")
+
+
+def test_guide_checks_bought_leads_before_the_first_servo_goes_in():
+    """A bought lead with swapped wires can destroy a servo. The lengths in the text must match the cable routes."""
+    import json
+    import math
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "docs/05-assembly.md").read_text()
+    check = text.index("Check every bought lead before it touches a servo")
+    assert check < text.index("Plug first, then lower the servo") < text.index("## Step 1.")
+    short, long = map(int, re.search(r"three leads of at least (\d+) cm and two of at least (\d+) cm", text).groups())
+    cables = json.loads((root / "qarm/assets/cables.json").read_text())
+    assert short == max(math.ceil(c["need"] / 10) for c in cables if c["cable"] == 300)
+    assert long == max(math.ceil(c["need"] / 10) for c in cables if c["cable"] == 900)
+    assert sum(c["cable"] == 300 for c in cables) == 3 and sum(c["cable"] == 900 for c in cables) == 2

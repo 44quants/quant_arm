@@ -42,7 +42,7 @@ The motors are switched off, so the arm falls if you let go. First bring it to i
 | J5 pitch | 10° | hand level, fingers forward |
 | J6 twist | 0° | QuickLock screw underneath |
 
-A few degrees off is fine, the camera corrects it later. The program then asks you to move each joint by about 20°. It learns the direction of every motor this way, so nothing can run the wrong way because of a swapped cable or a servo mounted differently.
+A few degrees off is fine, the camera corrects it later. The program then asks you to move each joint by about 20°. It learns the direction of every motor this way, so no joint can run the wrong way because a servo is mounted the other way round.
 
 ## 4. First movement
 
