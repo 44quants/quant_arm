@@ -31,6 +31,28 @@ Botland sells the servos and the adapter, but not the cables. If you buy there, 
 
 **Look at the delivery price before you pay.** One AliExpress seller asked 36 PLN for ten cables and 516 PLN for delivery.
 
+## Make, reuse or buy?
+
+Before you order a missing part, ask in this order: can I print it, do I already own something that does the job, and only then, where is it cheapest **with delivery**?
+
+| | What | Why |
+|---|---|---|
+| **Make** | brackets, clamps, boxes, gears, cable clips, tool holders, jigs, spare parts | the printer is good at it. Gears, power box and desk clamps of this arm are printed already |
+| **Reuse** | a laboratory supply instead of the 12 V brick, filament, hex keys, wire, the spare short servo cables | saves money and waiting |
+| **Buy** | STOP button, fuses, relays, power supply, bearings, electrical contacts | a bad homemade one can cause a fire, an injury or a broken servo |
+
+### Can I make the servo cables myself?
+
+Yes, but the printer does not help much: it can make the plastic plug, not the metal contacts that carry the motor current.
+
+| Way | What you need | Worth it? |
+|---|---|---|
+| Extend spare cables | the servos should come with 10 short cables, and the arm uses 5. Cut the other 5 and solder in longer wire, same colour to same colour | costs almost nothing, but takes up to 30 small solder joints. Some sit in moving parts, where they can break. Not for a first build |
+| Crimp new ones | plugs, contacts, thin flexible wire, a crimping tool | good cables. The tool probably costs more than a ready-made pack, so it pays off with a second arm |
+| Print the plugs | the contacts and the tool all the same | no. Real plugs cost about 1 PLN and hold better |
+
+Keep the 5 spare short cables for practice and repairs. **Test every homemade cable like a bought one** ([assembly, part E](05-assembly.md#e-lay-out-the-servo-leads)) before it touches a servo.
+
 ## Botland, one arm
 
 | Part | Qty | Each | Sum | Stock on 26 Dec | Link |

@@ -53,4 +53,5 @@ uv run python -m qarm.urdf                          # URDF for ROS, after change
 - The power circuit has two relays on purpose. `tests/test_wiring.py` plays START and STOP on paper; change `wiring.py` only together with it.
 - After a change of a part: `build.py`, then the four checks, `plates.py`, `guide.py`, `qarm.demo --guide`, `film.py`.
 - Every fixed bug gets a test in `tests/`.
+- A new part to buy: first check whether it can be printed or reused, then compare prices with delivery. Safety parts and electrical contacts are bought.
 - Numbers in the docs come from `docs/data/*.json`. Say "simulated" as long as nobody has measured it.
