@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Local face recognition: YuNet finds faces, SFace tells people apart.
 
 Everything stays on this computer. Only people who were enrolled by name are

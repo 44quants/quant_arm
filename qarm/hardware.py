@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Real-arm back-end: ten bus servos behind the same interface as the simulator.
 
 TwinDrive: J1-J3 have two servos on one gear. Their goals are offset by +/-

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Single source of truth for QuantArm geometry.
 
 CAD (hardware/cad), kinematics (qarm.kin), simulation (qarm.sim) and the

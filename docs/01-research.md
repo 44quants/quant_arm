@@ -1,12 +1,12 @@
-# 1. Research: how such arms are built, and what I decided
+# 1. Research: how such arms are built, and why this one is as it is
 
 Read in December 2026. Numbers with a link come from that page. Everything else is marked as my own calculation or judgement.
 
-## The arm you showed me is not an open project
+## The first idea was not an open project
 
-The [Sweep Dynamics "Armold"](https://www.sweepdynamics.com/products/8446143070242) looks open, but it is sold: the files cost $44.95 with a personal-use licence, and the electronics kit $595. It has 6 axes, 750 g payload, 475 mm reach, stepper motors with printed cycloidal and harmonic gearboxes, and runs on 24 V.
+It began with a look at the [Sweep Dynamics "Armold"](https://www.sweepdynamics.com/products/8446143070242). It looks open, but it is sold: the files cost $44.95 with a personal-use licence, and the electronics kit $595. It has 6 axes, 750 g payload, 475 mm reach, stepper motors with printed cycloidal and harmonic gearboxes, and runs on 24 V.
 
-So nothing here is taken from it. QuantArm is a design of its own, drawn from scratch. The comparison with the arm you suggested later is on a [separate page](par6-comparison.md).
+So nothing here is taken from it. QuantArm is a design of its own, drawn from scratch. PAR6, an open project, is compared on a [separate page](par6-comparison.md).
 
 ## What makes cheap arms disappointing
 

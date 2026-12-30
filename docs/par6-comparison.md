@@ -14,7 +14,7 @@ where we looked*, not *bad*. Neither column comes from tests we ran on real hard
 | Torque control | estimated from servo load; position servos | real torque control at 250 Hz |
 | Controller | any Linux PC over USB | separate control box with a Raspberry Pi 5 and real-time Linux |
 | Supply | 12 V desktop brick | 24 V |
-| Hardware licence | ours to choose | CERN-OHL-S-2.0, strongly reciprocal |
+| Hardware licence | CERN-OHL-S-2.0 | CERN-OHL-S-2.0 |
 | Language model control | the main purpose: typed skills, planner, checks | Python API with about 100 commands; LeRobot and VLA export |
 
 **In short:** PAR6 is the better *instrument*: stiffer, with true torque control. QuantArm is simpler to build,
@@ -23,8 +23,7 @@ gearboxes, six FOC drives and a control box, which does not fit the 3000 PLN bud
 
 ## What we took over
 
-Ideas only. PAR6's licence would require us to publish derived hardware under the same terms, so no geometry,
-drawing or code was copied.
+Ideas only. No geometry, drawing or code was copied.
 
 | PAR6 does | We now do |
 |---|---|

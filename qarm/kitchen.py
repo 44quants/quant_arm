@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Kitchen skills: pour to a weight, stir with limited force, put tools back where they came from.
 
 Tools carry a grip block at a known place (see mjcf.grip_of and hardware/cad/kitchen.py), so any jar,

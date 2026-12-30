@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ten emulated STS3215 servos on a fake serial port, driving the physics world.
 
 Lets the real driver, the calibration and the whole software stack run against

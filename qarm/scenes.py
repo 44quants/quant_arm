@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ready-made tables for the simulator, the demo and the benchmark."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Things that would spoil the first build: parts that do not fit, wrong numbers in the guide, unclear help."""
 
 import json

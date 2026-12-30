@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Forward and closed-form inverse kinematics.
 
 J4, J5 and J6 intersect in the wrist centre, so the inverse problem splits

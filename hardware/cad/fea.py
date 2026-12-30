@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Finite-element check of the load-bearing prints. Writes docs/data/fea.json and stress fields.
 
     .venv/bin/python hardware/cad/fea.py [case ...]

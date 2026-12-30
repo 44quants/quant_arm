@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """The wiring as data. The drawing, the table in docs/12-wiring.md and the test all read this one list.
 
     uv run python hardware/cad/wiring.py        writes docs/wiring.svg

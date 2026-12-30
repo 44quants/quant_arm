@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The power box on paper: STOP must win against everything. The first drawing of this project failed this test."""
 
 import sys

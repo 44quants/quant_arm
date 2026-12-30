@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Web server: browser app, WebSocket state, JSON API for other agents."""
 
 from __future__ import annotations

@@ -20,7 +20,11 @@ You type "put the tomato in the tray, gently" or "podlej bazylię". A local mode
 
 ## See it now, without any hardware
 
-Open **[`docs/demo.html`](docs/demo.html)** in a browser. It is one file and works offline: watch clips, drag the arm, follow the assembly step by step in 3-D.
+Get the project, then open `docs/demo.html` in a browser. It is one file and works offline: watch clips, drag the arm, follow the assembly step by step in 3-D.
+
+```bash
+git clone https://github.com/44quants/quant_arm.git && cd quant_arm    # about 200 MB
+```
 
 With physics and the language model:
 
@@ -75,6 +79,23 @@ Also: [comparison with PAR6](docs/par6-comparison.md), [notes for contributors](
 
 Raw data: [`docs/data/`](docs/data). Run it yourself: `uv run python -m qarm.proofs`.
 
+## Support
+
+This is a personal project, and **support is best effort**: I read issues when I have time, and can't promise answers, fixes or dates. If you build an arm, I would love to see it: the report of `qarm accept` and what did not fit help everybody who comes after you.
+
 ## Licence
 
-None chosen yet. The bundled three.js is MIT licensed.
+Copyright (C) 2026 Krzysztof Suchcicki.
+
+| What | Licence |
+|---|---|
+| Software: `qarm/`, `firmware/`, `tests/`, `skills/` | [GNU AGPL, version 3 or later](LICENSE) |
+| Hardware: `hardware/`, the part models in `qarm/assets/`, and the build guide in `docs/` and `media/` | [CERN-OHL-S-2.0](hardware/LICENSE) |
+| CAD scripts in `hardware/cad/` and `qarm/geometry.py`, which belong to both | either of the two |
+| three.js in `qarm/web/vendor/` | [MIT](qarm/web/vendor/LICENSE) |
+
+In short: build, change, share and sell it. If you pass on a changed arm or changed software, share its source under the same licence. Source location of the hardware: https://github.com/44quants/quant_arm
+
+**No warranty.** The design comes as it is, without any promise that it is safe or fits a purpose. You build and use the arm at your own risk: read [Safety](docs/07-safety.md) first. QuantArm isn't affiliated with Bambu Lab, Waveshare, Botland, Source Robotics or Ollama.
+
+Part of [44quants](https://github.com/44quants).

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """CadQuery helpers: servo, gears, bearings, fasteners, placement."""
 
 from __future__ import annotations

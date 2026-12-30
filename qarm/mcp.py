@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """MCP server on stdio: gives opencode, qflow or any MCP client the arm's skills.
 
     qarm mcp        (needs a running `qarm serve`)

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Builds docs/demo.html: the 3D viewer, the build guide and recorded physics clips in one file.
 
     python -m qarm.demo        (opens from disk, needs no server and no network)

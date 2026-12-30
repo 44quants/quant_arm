@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Build everything: print-ready STL, STEP, link meshes and the mass manifest.
 
     uv run --group cad python hardware/cad/build.py

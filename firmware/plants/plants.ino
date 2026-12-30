@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Krzysztof Suchcicki
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* QuantArm plant helper: one peristaltic pump and up to four capacitive soil sensors.
  *
  * Board: Seeed XIAO ESP32-S3 (any ESP32 works, change the pins). Arduino IDE, "USB CDC On Boot: Enabled".

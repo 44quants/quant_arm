@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Everyday skills: wipe the table, press buttons and switches, remind.
 
 Wiping and pressing touch things on purpose, so both watch the force at the fingertips the whole time.

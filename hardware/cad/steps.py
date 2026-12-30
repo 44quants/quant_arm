@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Assembly order as data: used by the checker, the 3-D guide, the video and the manual.
 
 Every step adds parts along a path of offsets (mm, zero pose, last = seated) and

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generate the MuJoCo model from the CAD manifest: one or many arms, any props."""
 
 from __future__ import annotations

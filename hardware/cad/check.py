@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Interference check: exact mesh booleans between links over the whole range.
 
     uv run --group cad python hardware/cad/check.py                       everything

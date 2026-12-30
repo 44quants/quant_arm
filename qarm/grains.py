@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Flour, water and dough as particles, coupled to the MuJoCo world.
 
 Position-based dynamics: a few thousand contacts per step in compiled code, where a rigid-body

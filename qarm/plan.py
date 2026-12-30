@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Collision checking and path planning on a private kinematic scene.
 
 The planner never looks at the simulator: it gets the arms' joint vectors and

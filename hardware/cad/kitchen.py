@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Printed parts of the bread station. Nothing printed touches food: only bought steel, glass and wood does."""
 
 from __future__ import annotations

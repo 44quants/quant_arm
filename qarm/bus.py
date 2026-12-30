@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Feetech STS/SMS serial-bus protocol (half duplex, 1 Mbit/s).
 
 Register addresses are those of the STS3215 memory table. Multi-byte values are

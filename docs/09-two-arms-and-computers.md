@@ -41,12 +41,12 @@ The control loop needs little: one core and 1 GB. The language model decides.
 
 | Setup | Good for | Notes |
 |---|---|---|
-| **Your Omarchy laptop or desktop with a big graphics card** | the best start | everything on one machine, 27B model, about 1 s per step |
+| **A Linux laptop or desktop with a big graphics card** | the best start | everything on one machine, 27B model, about 1 s per step |
 | **Raspberry Pi 5 (8 GB) at the arm, model on the desktop** | everyday use | the arm stays on, the Pi does control, camera and web app. Set `ollama_url = "http://desktop:11434"` |
-| Mini PC (N100 or similar) with Omarchy at the arm, model on the desktop | everyday use **with** Omarchy | about the price of a Pi with case and supply, and an ordinary x86 machine |
+| Mini PC (N100 or similar) at the arm, model on the desktop | everyday use | about the price of a Pi with case and supply, and an ordinary x86 machine |
 | Raspberry Pi alone with a small model | trying things out | expect many seconds per step. Not measured |
 
-**Omarchy on a Raspberry Pi?** Officially Omarchy is for x86. On 25 December 2026, I found only unofficial ARM ports with experimental status. For an arm that must simply work, take Raspberry Pi OS (64 bit) on the Pi. It needs no desktop, because the interface is in the browser. If you want Omarchy at the arm as well, the mini PC is the calm choice.
+On the Pi, take Raspberry Pi OS (64 bit). It needs no desktop, because the interface is in the browser.
 
 QuantArm itself is ordinary Python. MuJoCo, OpenCV and Numba offer packages for 64-bit ARM. It has not been run on a Pi yet.
 

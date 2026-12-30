@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Local LLM brain: a tool-calling loop over Ollama.
 
 The model never sees joint angles.  It picks skills and objects; geometry,

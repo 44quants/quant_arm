@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Ready print plates for the Bambu Lab H3C (3MF) and an overview picture.
 
     uv run --group cad python hardware/cad/plates.py      (after build.py)

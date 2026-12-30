@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Skills: what a person, a flow or an LLM asks the robot to do.
 
 Every skill plans before it moves, verifies the result with sensors, and

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Eyes: table scanning with the wrist camera, and the camera-based self-calibration.
 
 Scanning: the local vision model names what it sees (boxes in the picture), a

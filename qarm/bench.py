@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Natural-language task benchmark, judged on the physics state.
 
     uv run qarm bench --model qwen3.8-256k:27b --runs 3

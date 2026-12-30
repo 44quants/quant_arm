@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Acceptance test: `qarm accept` measures a finished arm and says whether it is ready for use.
 
 The camera and the printed board are the measuring instruments, so nothing else is needed than

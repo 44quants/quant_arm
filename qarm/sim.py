@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """MuJoCo world: physics, simulated arm back-ends and camera images."""
 
 from __future__ import annotations

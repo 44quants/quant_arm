@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Charts for the documentation, from docs/data. Run after qarm.proofs, qarm.bench and fea.py."""
 
 import json

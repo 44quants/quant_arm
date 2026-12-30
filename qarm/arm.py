@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """100 Hz arm controller: trajectories, streaming, feed-forward, safety."""
 
 from __future__ import annotations

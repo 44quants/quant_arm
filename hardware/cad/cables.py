@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """The servo leads as data: which lead goes where, through which rooms, and at which joint angles it is longest.
 
 Used by check_cables.py (is there room, how long must it be?) and guide.py (the table for the person who builds it).

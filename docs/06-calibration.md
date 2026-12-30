@@ -7,7 +7,7 @@ You come here twice: for step 1 before you [number the servos](05-assembly.md#c-
 ```bash
 git clone <this repository> && cd quant_arm
 uv sync                          # Python packages
-sudo usermod -aG uucp $USER      # Arch and Omarchy: access to USB serial. Log out and in again
+sudo usermod -aG uucp $USER      # Arch: access to USB serial. Log out and in again
 uv run qarm serve                # try the simulation first: open the printed link
 ```
 

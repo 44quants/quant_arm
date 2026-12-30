@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Overnight bread: the arm weighs, pours, stirs and covers; the person shapes the loaf and works the oven.
 
 The state lives in a file, so a rise of twelve hours survives a restart. Nothing moves by itself: when a

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Writes docs/05-assembly.md from the assembly steps, and the generated tables in chapters 4 and 12.
 
     uv run python hardware/cad/guide.py        (after build.py and check_cables.py)

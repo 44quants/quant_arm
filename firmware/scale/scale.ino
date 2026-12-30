@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Krzysztof Suchcicki
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* QuantArm kitchen scale: load cell and HX711 on any ESP32.
  *
  * Streams the weight in grams, one number per line, about ten times a second, 115200 baud.

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Smooth time-optimal-ish trajectories: spline path + jerk-limited time scaling."""
 
 from __future__ import annotations

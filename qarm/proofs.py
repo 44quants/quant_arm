@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reproducible engineering evidence. Writes docs/data/proofs.json.
 
     uv run python -m qarm.proofs            (about 5 minutes)

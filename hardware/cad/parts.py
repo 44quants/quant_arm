@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later OR CERN-OHL-S-2.0
 """Every QuantArm part, modelled in its own link frame at the zero pose.
 
 Link frames (see qarm.geometry): base/turret = table centre, upper = J2 axis,
