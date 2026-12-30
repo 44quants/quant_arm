@@ -18,7 +18,7 @@ DATA = Path(os.environ.get("QARM_DATA", "~/.local/share/quantarm")).expanduser()
 @dataclass
 class Config:
     host: str = "127.0.0.1"
-    port: int = 8402
+    port: int = 8403
     ollama_url: str = "http://127.0.0.1:11434"
     model: str = "qwen3.8-256k:27b"
     allowed_hosts: list[str] = field(default_factory=list)  # extra Host names when served on the LAN

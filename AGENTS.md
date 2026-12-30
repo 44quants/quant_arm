@@ -6,7 +6,7 @@ A 3D-printed robot arm with a local language model as its brain. Someone who use
 ## Stack
 
 `uv`, Python 3.12, typer, FastAPI, MuJoCo, Numba, CadQuery (group `cad`), vanilla JS with a vendored three.js.
-Command `qarm`, port **8402** (8400 is QuantFlow, 8401 QuantFit). Token in `~/.config/quantarm/token`.
+Command `qarm`, port **8403** (8399 is QuantSieve, 8400 QuantFlow, 8401 QuantFit, 8402 QuantLab, 8404 QuantCoop). Token in `~/.config/quantarm/token`.
 
 ```bash
 uv run qarm serve                                   # simulator and web app

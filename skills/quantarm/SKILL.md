@@ -10,7 +10,7 @@ A real six-axis arm. Movements are slow (2 to 10 s each) and have physical effec
 ## Connect
 
 - MCP: `qarm mcp` on stdio. `qarm serve` must be running.
-- HTTP: `http://127.0.0.1:8402`, header `Authorization: Bearer $(cat ~/.config/quantarm/token)`.
+- HTTP: `http://127.0.0.1:8403`, header `Authorization: Bearer $(cat ~/.config/quantarm/token)`.
   - `GET /api/scene` objects and what each arm holds
   - `GET /api/tools` the skills with their parameters
   - `POST /api/skill` `{"name": "pick", "args": {"name": "red_cube"}}`

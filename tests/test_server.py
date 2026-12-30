@@ -13,7 +13,7 @@ def client(tmp_path_factory):
     c.CONF = d
     cfg = c.Config()
     app = s.build(s.Session(s.make_sim(False, "sim", cfg), cfg, "cubes", "simulation"), cfg)
-    with TestClient(app, base_url="http://127.0.0.1:8402") as cl:
+    with TestClient(app, base_url="http://127.0.0.1:8403") as cl:
         cl.token = c.token()
         yield cl
 
