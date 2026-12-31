@@ -98,4 +98,4 @@ In short: build, change, share and sell it. If you pass on a changed arm or chan
 
 **No warranty.** The design comes as it is, without any promise that it is safe or fits a purpose. You build and use the arm at your own risk: read [Safety](docs/07-safety.md) first. QuantArm isn't affiliated with Bambu Lab, Waveshare, Botland, Source Robotics or Ollama.
 
-Part of [44quants](https://github.com/44quants).
+Part of [44quants](https://44quants.com).
