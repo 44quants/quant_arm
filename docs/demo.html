@@ -26,7 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--teal)}
 section{display:none;flex-direction:column;gap:12px;padding:14px;overflow:auto;flex:1;min-height:0}section.on{display:flex}
 p,h2,dl{margin:0}h2{font-size:17px;line-height:1.3;text-wrap:balance}
-.cap{color:var(--dim)}
+.cap{color:var(--dim)}.cap a{color:var(--teal);text-decoration:none}.cap a:hover{text-decoration:underline}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .nav{justify-content:space-between}.nav output{font:13px var(--mono);color:var(--dim)}
 #log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -104,7 +104,7 @@ figure{margin:0}figure img{width:100%;border-radius:7px;display:block}figcaption
     <p class="cap">Point at a part to see its name. Click to isolate it.</p>
     <div id="partinfo"></div>
     <div id="partlist"></div>
-    <p class="cap">QuantArm is free: <a href="https://github.com/44quants/quant_arm" target="_blank" rel="noopener">source code and plans</a> (AGPL, CERN-OHL-S)</p>
+    <p class="cap">QuantArm by <a href="https://44quants.com" target="_blank" rel="noopener">44quants</a> is free: <a href="https://github.com/44quants/quant_arm" target="_blank" rel="noopener">source code and plans</a> (AGPL, CERN-OHL-S)</p>
   </section>
 </aside>
 <div id="tip" hidden></div>
